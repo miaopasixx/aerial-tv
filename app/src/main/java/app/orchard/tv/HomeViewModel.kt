@@ -65,6 +65,8 @@ sealed interface Overlay {
     data class Pin(val mode: PinMode, val onDone: () -> Unit) : Overlay
     /** Setting up Kids and Elders mode (Restricted), from Personalize. */
     data object Kids : Overlay
+    /** Source speed test: measured sources of a show, picked to hand straight to TVBox. */
+    data object SpeedTest : Overlay
 }
 
 enum class CcPage { Main, Inputs, InputSettings, Update, Setup }

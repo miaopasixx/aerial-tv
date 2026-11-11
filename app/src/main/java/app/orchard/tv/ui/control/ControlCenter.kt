@@ -376,6 +376,13 @@ private fun MainPage(
                 onClick = { Restricted.start(); vm.overlay = Overlay.None },
             )
         }
+        // Which source of a show is fastest here, measured on this network; picked to play.
+        MenuRow(
+            Glyph.Play,
+            stringResource(R.string.cc_speedtest),
+            onClick = { vm.overlay = Overlay.SpeedTest },
+            trailing = "›",
+        )
         // How Home looks (wallpaper, screensaver, focus style, hidden apps, weather) lives in one place.
         MenuRow(
             Glyph.Photo,

@@ -13,6 +13,8 @@ plugins {
 android {
     namespace = "app.orchard.tv"
     compileSdk = 36
+    // This machine has build-tools 36.1.0 only; AGP would otherwise insist on 35.0.0.
+    buildToolsVersion = "36.1.0"
 
     defaultConfig {
         applicationId = "app.orchard.tv"
@@ -20,7 +22,7 @@ android {
         minSdk = 21
         targetSdk = 34
         versionCode = 131
-        versionName = "1.93"
+        versionName = "1.93-fast"
         // `./gradlew -Pdiag ...`: a build for one reporter's TV whose logcat shows no app lines;
         // see system/DiagLog.kt.
         val diag = project.hasProperty("diag")

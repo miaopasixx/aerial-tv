@@ -59,7 +59,14 @@ object Updates {
     private const val STALL_BYTES = 256 * 1024L
     const val CONTROL_CENTER_MAX_AGE_MS = UpdateCheck.PANEL_MAX_AGE_MS
 
-    /** This build's version, e.g. "1.17" (the guard build's "-guard" left off). */
+    /**
+     * This build's version, e.g. "1.17" (the guard build's "-guard" left off).
+     *
+     * The locally patched build (-fast) is re-signed, so no official APK can ever be installed over
+     * it: the installer refuses on the signature. Offering the update would only tempt an owner into
+     * uninstalling, which throws away the patches and the home layout with them -- so no prompt.
+     */
+    val patched: Boolean = BuildConfig.VERSION_NAME.contains("fast")
     val current: String = BuildConfig.VERSION_NAME.substringBefore('-')
 
     /** The newer release's version, or null when this is the latest (or nothing is known yet). */
@@ -86,7 +93,8 @@ object Updates {
         started = true
         appContext = context.applicationContext
         prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        available = prefs.getString("latest", null)?.takeIf { newer(it, current) }
+        // 本机构建不显示官方更新（预fs 里可能还留着上次查到的版本号）
+        available = if (patched) null else prefs.getString("latest", null)?.takeIf { newer(it, current) }
         checker = UpdateCheck(
             scope = scope,
             lastSuccess = { prefs.getLong("checked_at", 0) },
@@ -115,6 +123,7 @@ object Updates {
         maxAgeMs: Long = UpdateCheck.MAX_AGE_MS,
         networkCameUp: Boolean = false,
     ) {
+        if (patched) return
         checker?.check(force, maxAgeMs, networkCameUp, when {
             force -> "forced"
             networkCameUp -> "network"

@@ -48,8 +48,10 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -90,6 +92,7 @@ import app.orchard.tv.ui.theme.Motion
 import app.orchard.tv.ui.theme.Type
 import app.orchard.tv.ui.components.diagLayer
 import androidx.compose.runtime.snapshotFlow
+import app.orchard.tv.system.TvBox
 import app.orchard.tv.system.DiagLog
 import app.orchard.tv.system.LaunchFallback
 import app.orchard.tv.system.SystemProbe
@@ -297,6 +300,7 @@ fun HomeScreen(
     val requesters = remember { HashMap<String, FocusRequester>() }
     fun requester(key: String) = requesters.getOrPut(key) { FocusRequester() }
     val pillRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
     val appContext = LocalContext.current
     val firmwareInputPanel = remember {
         SystemProbe.tclInputPanel(appContext) != null || SystemProbe.coocaaInputPanel(appContext)
@@ -308,6 +312,8 @@ fun HomeScreen(
     var focusAfterOverlay by remember { mutableStateOf<String?>(null) }
     var indexAfterOverlay by remember { mutableStateOf(0) }
     var pillFocused by remember { mutableStateOf(false) }
+    // Site name currently being handed to TVBox, so the speed-test row can show it is working.
+    var pushingSite by remember { mutableStateOf<String?>(null) }
     var lastFocusedIndex by remember { mutableStateOf(0) }
     val focusedIndex = apps.indexOfFirst { it.key == focusedKey }
     val columns = AerialSettings.homeColumns
@@ -502,6 +508,45 @@ fun HomeScreen(
                     return@onPreviewKeyEvent true
                 }
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                // Fast navigation. Only while the grid itself has the remote: an overlay, a locked
+                // shelf or a moving tile keeps its own keys.
+                if (gridEnabled && !pillFocused) {
+                    val fastCode = e.nativeKeyEvent.keyCode
+                    val direction = when (fastCode) {
+                        NativeKeyEvent.KEYCODE_DPAD_LEFT -> FocusDirection.Left
+                        NativeKeyEvent.KEYCODE_DPAD_RIGHT -> FocusDirection.Right
+                        NativeKeyEvent.KEYCODE_DPAD_UP -> FocusDirection.Up
+                        NativeKeyEvent.KEYCODE_DPAD_DOWN -> FocusDirection.Down
+                        else -> null
+                    }
+                    // Holding a direction: the repeats take bigger and bigger steps, so a long
+                    // shelf is a few seconds of holding instead of a hundred presses.
+                    if (direction != null && e.nativeKeyEvent.repeatCount > 0) {
+                        val steps = (1 + e.nativeKeyEvent.repeatCount / 3).coerceAtMost(6)
+                        repeat(steps) { focusManager.moveFocus(direction) }
+                        return@onPreviewKeyEvent true
+                    }
+                    when (fastCode) {
+                        // CH+ / CH- (or Page Up/Down) jump to the ends of the grid.
+                        NativeKeyEvent.KEYCODE_CHANNEL_UP, NativeKeyEvent.KEYCODE_PAGE_UP -> {
+                            if (apps.isNotEmpty()) focusApp(0)
+                            return@onPreviewKeyEvent true
+                        }
+                        NativeKeyEvent.KEYCODE_CHANNEL_DOWN, NativeKeyEvent.KEYCODE_PAGE_DOWN -> {
+                            if (apps.isNotEmpty()) focusApp(apps.lastIndex)
+                            return@onPreviewKeyEvent true
+                        }
+                    }
+                    // 1-9 (0 is the tenth) focus that tile of the first screen outright.
+                    val digit = fastCode - NativeKeyEvent.KEYCODE_0
+                    if (digit in 0..9) {
+                        val index = if (digit == 0) 9 else digit - 1
+                        if (index <= apps.lastIndex) {
+                            focusApp(index)
+                            return@onPreviewKeyEvent true
+                        }
+                    }
+                }
                 when (e.nativeKeyEvent.keyCode) {
                     NativeKeyEvent.KEYCODE_MENU -> {
                         if (kidsLock != null) return@onPreviewKeyEvent true
@@ -1087,6 +1132,48 @@ fun HomeScreen(
             pinOpen = overlay is Overlay.Pin,
             onParent = { right -> vm.overlay = Overlay.Pin(PinMode.Verify) { vm.overlay = Overlay.None; right() } },
             onLeave = { Restricted.suspend(); KidsWatch.poke() },
+        )
+
+        SpeedTestSheet(
+            visible = overlay is Overlay.SpeedTest,
+            pending = pushingSite,
+            onOpen = { key, vodId ->
+                pushingSite = key
+                scope.launch {
+                    val result = TvBox.openDetail(appContext, key, vodId)
+                    pushingSite = null
+                    if (result.ok) {
+                        vm.overlay = Overlay.None
+                    } else {
+                        vm.notify(appContext.getString(R.string.speedtest_open_failed))
+                    }
+                }
+            },
+            onPlay = { site, url ->
+                if (pushingSite == null) {
+                    pushingSite = site
+                    scope.launch {
+                        val result = TvBox.push(appContext, url, site)
+                        pushingSite = null
+                        if (result.ok) {
+                            vm.notify(appContext.getString(R.string.speedtest_pushed))
+                            vm.overlay = Overlay.None
+                        } else {
+                            vm.notify(
+                                appContext.getString(
+                                    when (result.failure) {
+                                        TvBox.Failure.NOT_INSTALLED -> R.string.speedtest_fail_not_installed
+                                        TvBox.Failure.LAUNCH_FAILED -> R.string.speedtest_fail_launch
+                                        TvBox.Failure.PORT_TIMEOUT -> R.string.speedtest_fail_port
+                                        else -> R.string.speedtest_fail_rejected
+                                    }
+                                )
+                            )
+                        }
+                    }
+                }
+            },
+            onDismiss = { vm.overlay = Overlay.ControlCenter() },
         )
 
         HiddenAppsSheet(

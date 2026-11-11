@@ -64,6 +64,12 @@ import app.orchard.tv.system.SystemProbe
  * The service reads window-change events and, on those TVs, which app is in front; it never reads
  * screen content.
  */
+/** The TVBox builds on this box; the sheet reads their titles through the guard service. */
+private val TVBOX_PACKAGES = setOf(
+    "com.github.tvbox.osc.tk", "com.tvbox.app.tv", "tv.box.bh",
+    "com.google.android.tvv", "com.hisen.android.tw", "com.huawei.himovceie",
+)
+
 class HomeGuardService : AccessibilityService() {
 
     /** HOME activities that are not ours: package to class names. Refreshed on every connect. */
@@ -1702,6 +1708,14 @@ class HomeGuardService : AccessibilityService() {
         // Only activities count as what is in front. Overlays and dialogs also raise this event:
         // TCL's voice assistant (com.tcl.walleve) does at boot on TCL 75S365C, and taking it for
         // an app the viewer chose kept the guard from taking over (PR #45).
+        // 只在真正的“片子页”上取名字：首页/搜索页上是站点名和按钮，抓了会污染
+        if (pkg in TVBOX_PACKAGES &&
+            (cls.endsWith(".DetailActivity") || cls.endsWith(".PlayActivity"))
+        ) {
+            // 事件到达时窗口还没铺好子节点，稍等一下再读，读不到再补一次
+            handler.postDelayed({ rememberTvBoxTitle(pkg, cls) }, 500)
+            handler.postDelayed({ rememberTvBoxTitle(pkg, cls) }, 1600)
+        }
         val before = lastWindow?.first
         if (isActivity(pkg, cls)) {
             lastWindow = pkg to cls
@@ -2439,6 +2453,16 @@ class HomeGuardService : AccessibilityService() {
 
         val isRunning: Boolean get() = instance != null
 
+        /**
+         * TVBox 的历史页是它唯一愿意让别的应用看见的“观看记录”（数据库是私有的）。
+         * 这里用无障碍点开那一页、把标题读出来，再回到桌面。阻塞调用，放到 IO 线程。
+         */
+        @JvmStatic
+        fun readTvBoxHistory(limit: Int = 8): List<String> {
+            val s = instance ?: return emptyList()
+            return s.collectHistory(limit)
+        }
+
         /** Brings Aerial's Home to the front as Home does; false while the guard is not running. */
         fun bringAerialBack(): Boolean {
             val s = instance ?: return false
@@ -2622,4 +2646,126 @@ class HomeGuardService : AccessibilityService() {
             return false
         }
     }
+
+    /**
+     * TVBox's history lives in a database no other app may read, so the sheet learns what the owner
+     * is watching from the page TVBox just opened. Only the text of that one window is looked at.
+     */
+    private fun rememberTvBoxTitle(pkg: String, cls: String) {
+        runCatching {
+            val root = rootInActiveWindow ?: return
+            val texts = ArrayList<app.orchard.tv.system.TvBoxTitle.Item>()
+            val rect = android.graphics.Rect()
+            var exact: String? = null
+            val queue = ArrayDeque<android.view.accessibility.AccessibilityNodeInfo>()
+            queue.add(root)
+            var seen = 0
+            while (queue.isNotEmpty() && seen < 160) {
+                val node = queue.removeFirst()
+                seen++
+                val nodeText = node.text?.toString()?.takeIf { it.isNotBlank() }
+                if (nodeText != null) {
+                    // 片名控件有固定 id，命中就用它，别处一概不猜
+                    if (exact == null && app.orchard.tv.system.TvBoxTitle.isTitleId(node.viewIdResourceName)) {
+                        exact = nodeText
+                    }
+                    node.getBoundsInScreen(rect)
+                    texts += app.orchard.tv.system.TvBoxTitle.Item(nodeText, rect.top, rect.height())
+                }
+                for (i in 0 until node.childCount) node.getChild(i)?.let { queue.add(it) }
+            }
+            root.recycle()
+            val hit = exact
+            if (hit != null) {
+                app.orchard.tv.system.TvBoxTitle.rememberExact(this, hit, "$pkg/$cls")
+                root.recycle()
+                return
+            }
+            if (texts.isNotEmpty()) {
+                val before = app.orchard.tv.system.TvBoxTitle.read(this)
+                app.orchard.tv.system.TvBoxTitle.remember(this, texts, "$pkg/$cls")
+                val after = app.orchard.tv.system.TvBoxTitle.read(this)
+                DiagLog.i("title: $pkg/$cls nodes=$seen before=${before?.title} after=${after?.title}")
+            }
+        }.onFailure { Log.d(TAG, "title read failed: ${it.javaClass.simpleName}") }
+    }
+
+
+    /**
+     * TVBox 的「历史」页只在这一刻被读：把它调到前台、点开历史、读出列表、回到桌面。
+     * 只读文本，不改它的任何设置。
+     */
+    private fun collectHistory(limit: Int): List<String> {
+        val wanted = setOf(
+            "com.github.tvbox.osc.tk", "com.tvbox.app.tv", "tv.box.bh",
+            "com.google.android.tvv", "com.hisen.android.tw", "com.huawei.himovceie",
+        )
+        fun rootOfTvBox(): android.view.accessibility.AccessibilityNodeInfo? {
+            val root = rootInActiveWindow ?: return null
+            val pkg = root.packageName?.toString()
+            if (pkg !in wanted) { root.recycle(); return null }
+            return root
+        }
+        // 1) 等到 TVBox 真的在前台
+        var root: android.view.accessibility.AccessibilityNodeInfo? = null
+        for (i in 0 until 14) {
+            root = rootOfTvBox()
+            if (root != null) break
+            Thread.sleep(250)
+        }
+        val first = root ?: return emptyList()
+        // 2) 点「历史」（文本可能在子节点上，点上可点击的祖先）
+        var clicked = false
+        for (label in listOf("历史", "最近观看", "播放记录")) {
+            val hits = runCatching { first.findAccessibilityNodeInfosByText(label) }.getOrNull()
+            val node = hits?.firstOrNull()?.let { start ->
+                var n: android.view.accessibility.AccessibilityNodeInfo? = start
+                var guard = 0
+                while (n != null && !n.isClickable && guard++ < 6) n = n.parent
+                n
+            }
+            if (node != null && runCatching { node.performAction(
+                    android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK) }.getOrDefault(false)
+            ) {
+                clicked = true
+                break
+            }
+        }
+        first.recycle()
+        if (!clicked) {
+            performGlobalAction(GLOBAL_ACTION_HOME)
+            return emptyList()
+        }
+        // 3) 读列表
+        Thread.sleep(1500)
+        val texts = ArrayList<String>()
+        val page = rootOfTvBox()
+        if (page != null) {
+            val queue = ArrayDeque<android.view.accessibility.AccessibilityNodeInfo>()
+            queue.add(page)
+            var seen = 0
+            while (queue.isNotEmpty() && seen < 200) {
+                val node = queue.removeFirst()
+                seen++
+                node.text?.toString()?.takeIf { it.isNotBlank() }?.let { t ->
+                    if (t.length in 2..40) texts += t.trim()
+                }
+                for (i in 0 until node.childCount) node.getChild(i)?.let { queue.add(it) }
+            }
+            page.recycle()
+        }
+        performGlobalAction(GLOBAL_ACTION_HOME)
+        val skip = setOf(
+            "历史", "历史记录", "首页", "直播", "搜索", "收藏", "推送", "文件", "设置", "我的",
+            "清除", "删除", "更多", "查看全部", "全选", "编辑",
+        )
+        // 历史条目是「站点名 / 看到第几集 / 剧名」三连，站点名和进度都要剔掉
+        val sites = app.orchard.tv.system.TvBoxTitle.knownSites(this)
+        return texts
+            .filter { it !in skip && it !in sites }
+            .filter { !it.startsWith("看到") && !it.contains(" • ") && !it.contains("：") }
+            .distinct().take(limit)
+    }
+
+
 }

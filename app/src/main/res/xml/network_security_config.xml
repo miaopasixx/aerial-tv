@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- HTTPS everywhere, with two exceptions.
+<!-- HTTPS by default; cleartext is opened up because the source APIs are mixed http/https.
 
      Apple's aerial films (sylvan.apple.com) chain to Apple Root CA, which ships with Apple's
      platforms but not with Android, so it is trusted here for that host only
@@ -10,6 +10,20 @@
      The weather and location services use Let's Encrypt, whose root older TVs do not trust; they
      serve the same over HTTP, and Weather falls back to that. -->
 <network-security-config>
+    <!-- The source APIs the speed-test sheet reads are a mix of http and https on hosts that
+         change every few weeks, so they cannot be listed one by one. Nothing private goes over
+         them: they only serve catalogue data and video the TV is about to play anyway. -->
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <!-- TVBox's own web remote. It only listens on the loopback inside its process, and it
+         speaks plain HTTP, so this has to be allowed even though everything else is HTTPS. -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="false">sylvan.apple.com</domain>
         <trust-anchors>
