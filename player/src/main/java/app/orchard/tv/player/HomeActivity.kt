@@ -212,7 +212,6 @@ class HomeActivity : android.app.Activity() {
      */
     private val tabBitmaps = LinkedHashMap<Tab, android.graphics.Bitmap>(8, 0.75f)
     private lateinit var tabOverlay: ImageView
-    private lateinit var searchRail: LinearLayout
     private val recentCards = ArrayList<View>()
     private val favCards = ArrayList<View>()
     private val firstShelfCards = ArrayList<View>()
@@ -497,7 +496,7 @@ class HomeActivity : android.app.Activity() {
         navVariety = findViewById(R.id.navVariety)
         navSearch = findViewById(R.id.navSearch)
         importBtn = findViewById(R.id.importBtn)
-        navControls = listOf(navFeatured, navMovie, navSeries, navAnime, navVariety, navSearch, importBtn)
+        navControls = listOf(navSearch, navFeatured, navMovie, navSeries, navAnime, navVariety, importBtn)
 
         featuredContainer = findViewById(R.id.featuredContainer)
         featuredBody = findViewById(R.id.featuredBody)
@@ -527,29 +526,6 @@ class HomeActivity : android.app.Activity() {
             tabOverlay,
             ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
         )
-        // 精选页左侧的搜索竖条：加在 tabContentRoot（FrameLayout）上，
-        // 随精选页显隐（见 selectTabInner）——常驻左缘，不随内容滚。
-        searchRail = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = getDrawable(R.drawable.nav_ghost_bg)
-            setPadding(0, dp(14), 0, dp(14))
-            val railLp = android.widget.FrameLayout.LayoutParams(dp(46), ViewGroup.LayoutParams.MATCH_PARENT)
-            railLp.gravity = Gravity.START or Gravity.TOP
-            layoutParams = railLp
-            gravity = Gravity.CENTER
-        }
-        searchRail.addView(TextView(this).apply {
-            text = "搜索"
-            setTextColor(getColor(R.color.chip_text))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            rotation = -90f
-            setPadding(dp(10), 0, dp(10), 0)
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { selectTab(Tab.SEARCH, moveFocusToContent = true) }
-        })
-        (tabContentRoot as ViewGroup).addView(searchRail)
         heroCard.setTag(R.id.tag_card_key, "hero")
         firstShelfBox = findViewById(R.id.firstShelfBox)
         recentBox = findViewById(R.id.recentBox)
@@ -786,7 +762,6 @@ class HomeActivity : android.app.Activity() {
             navSearch.isSelected = tab == Tab.SEARCH
 
             featuredContainer.visibility = if (tab == Tab.FEATURED) View.VISIBLE else View.GONE
-        searchRail.visibility = if (tab == Tab.FEATURED) View.VISIBLE else View.GONE
             channelContainer.visibility = if (tab.channel != null && tab != Tab.FEATURED) View.VISIBLE else View.GONE
             searchContainer.visibility = if (tab == Tab.SEARCH) View.VISIBLE else View.GONE
         } finally {
