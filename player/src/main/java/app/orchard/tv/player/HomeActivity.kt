@@ -212,6 +212,7 @@ class HomeActivity : android.app.Activity() {
      */
     private val tabBitmaps = LinkedHashMap<Tab, android.graphics.Bitmap>(8, 0.75f)
     private lateinit var tabOverlay: ImageView
+    private lateinit var searchRail: LinearLayout
     private val recentCards = ArrayList<View>()
     private val favCards = ArrayList<View>()
     private val firstShelfCards = ArrayList<View>()
@@ -526,9 +527,9 @@ class HomeActivity : android.app.Activity() {
             tabOverlay,
             ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
         )
-        // 精选页左侧的搜索竖条：ScrollView 是 FrameLayout，多余子 View 不随内容滚，
-        // 常驻左缘；点/聚焦后按 OK 进搜索页。
-        val searchRail = LinearLayout(this).apply {
+        // 精选页左侧的搜索竖条：加在 tabContentRoot（FrameLayout）上，
+        // 随精选页显隐（见 selectTabInner）——常驻左缘，不随内容滚。
+        searchRail = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = getDrawable(R.drawable.nav_ghost_bg)
             setPadding(0, dp(14), 0, dp(14))
@@ -548,7 +549,7 @@ class HomeActivity : android.app.Activity() {
             isFocusable = true
             setOnClickListener { selectTab(Tab.SEARCH, moveFocusToContent = true) }
         })
-        featuredContainer.addView(searchRail)
+        (tabContentRoot as ViewGroup).addView(searchRail)
         heroCard.setTag(R.id.tag_card_key, "hero")
         firstShelfBox = findViewById(R.id.firstShelfBox)
         recentBox = findViewById(R.id.recentBox)
@@ -785,6 +786,7 @@ class HomeActivity : android.app.Activity() {
             navSearch.isSelected = tab == Tab.SEARCH
 
             featuredContainer.visibility = if (tab == Tab.FEATURED) View.VISIBLE else View.GONE
+        searchRail.visibility = if (tab == Tab.FEATURED) View.VISIBLE else View.GONE
             channelContainer.visibility = if (tab.channel != null && tab != Tab.FEATURED) View.VISIBLE else View.GONE
             searchContainer.visibility = if (tab == Tab.SEARCH) View.VISIBLE else View.GONE
         } finally {
