@@ -48,6 +48,7 @@ class ImportPanel(
     private var confirmDeleteId: String? = null
     private val siteSection: LinearLayout
     private val siteList: LinearLayout
+    private val backBtn: TextView
 
     init {
         val column = LinearLayout(context).apply {
@@ -72,6 +73,24 @@ class ImportPanel(
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             setPadding(0, dp(6), 0, dp(14))
         })
+
+        // TV 页头：「‹ 返回」+ 标题，遥控器一看出这是页面不是弹窗
+        val header = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(20), dp(16), dp(20), dp(10))
+        }
+        backBtn = TextView(context).apply {
+            text = "‹ " + context.getString(R.string.import_panel_title)
+            setTextColor(context.getColor(R.color.light_label))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { dismiss() }
+        }
+        header.addView(backBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        column.addView(header)
 
         // 区块一：播放与缓存设置
         column.addView(sectionLabel(context.getString(R.string.settings_section_pref)))
@@ -275,12 +294,15 @@ class ImportPanel(
 
     override fun onStart() {
         super.onStart()
-        window?.setLayout(dp(720), ViewGroup.LayoutParams.WRAP_CONTENT)
-        window?.setGravity(Gravity.CENTER)
-        window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-        window?.setDimAmount(0.55f)
+        // TV 页面式全屏：不是弹窗浮层，居中 720dp 小窗在遥控器上没法用。
+        window?.setLayout(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT,
+        )
+        window?.setGravity(Gravity.TOP or Gravity.LEFT)
+        window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         refreshDiagnostics()
-        autoSwitchBtn.post { autoSwitchBtn.requestFocus() }
+        backBtn.post { backBtn.requestFocus() }
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
