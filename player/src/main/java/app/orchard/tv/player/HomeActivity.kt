@@ -34,6 +34,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -278,6 +280,8 @@ class HomeActivity : android.app.Activity() {
             // 频道页签预热跟精选页**并行**跑：精选要聚合十几秒，只等它跑完再预热的话，
             // 用户中途切页签还是冷缓存。并行后首次切页大概率已热。
             preloadChannelTabs()
+            // 首次启动：按实测速度选默认启用站（而不是内置清单顺序）。用户手动改过就不跑。
+            maybePickFastestSites()
         }
     }
 
@@ -986,6 +990,52 @@ class HomeActivity : android.app.Activity() {
                 }
             }
         }
+    }
+
+    /**
+     * 首启速度选站：并行探一遍全部站点（各 2.5s 超时），按实测速度选默认启用站。
+     * 用户手动改过（有 enabled-sites.json）就不跑。
+     */
+    private fun maybePickFastestSites() {
+        if (runCatching { ConfigStore.enabledSiteKeys(this) }.isSuccess) return
+        val sites = runCatching { SourceCatalog.allSites(this) }.getOrDefault(emptyList())
+        if (sites.isEmpty()) return
+        scope.launch {
+            val scored = sites.map { site ->
+            async {
+                val t = runCatching { measureSiteMs(site) }.getOrDefault(-1L)
+                site.key to t
+            }
+            }.awaitAll()
+            val ok = scored.filter { (_, ms) -> ms > 0 }
+            val top = ok.sortedBy { it.second }.take(5).map { it.first }
+            val fallback = if (top.isEmpty()) sites.take(5).map { it.key } else top
+            SourceCatalog.setEnabledSites(this@HomeActivity, fallback)
+            val feed = featuredFeed
+            if (activeTab == Tab.FEATURED && feed != null) {
+                renderShelves(feed)
+                linkFeaturedBlocks()
+            }
+        }
+    }
+
+    private fun measureSiteMs(site: SourceCatalog.Site): Long {
+        val url = site.api + if (site.api.contains("?")) "&" else "?" +
+            "ac=detail&wd=probe&pg=1"
+        val start = System.currentTimeMillis()
+        val body = runCatching {
+            val conn = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+                connectTimeout = 2500
+                readTimeout = 2500
+                instanceFollowRedirects = true
+                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 9; TV) Aerial/1.93")
+            }
+            conn.inputStream.bufferedReader().use { it.readText() }
+        }.getOrNull()
+        val ms = System.currentTimeMillis() - start
+        val ok = !body.isNullOrBlank()
+        SiteHealthStore.recordProbe(this, site.key, ok, ttfbMs = ms.toInt())
+        return if (ok) ms else -1L
     }
 
     private fun rebuildHeroSlides() {

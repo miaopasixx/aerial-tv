@@ -6,6 +6,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import app.orchard.tv.system.SiteHealthStore
 
 /** 搜索结果卡片：海报 + 片名 + 元信息 + 有几个源。 */
 class ShowAdapter(
@@ -49,9 +50,22 @@ class ShowAdapter(
 
         val meta = show.meta().ifBlank { ctx.getString(R.string.card_eps, show.maxEpisodes) }
         holder.meta.text = meta
+        // 最优源优先反馈：卡片直接写「站名·健康度」，让用户不点进去就知道这片的源卡不卡。
+        val topHit = show.hits.maxByOrNull { hit ->
+            runCatching { SiteHealthStore.score(ctx, hit.key.ifBlank { hit.site }) }.getOrDefault(-1.0)
+        }
+        val topLabel = if (topHit == null || topHit.site.isBlank()) "" else {
+            val s = runCatching { SiteHealthStore.score(ctx, topHit.key.ifBlank { topHit.site }) }.getOrDefault(-1.0)
+            val grade = when {
+                s >= 70.0 -> "稳"
+                s >= 40.0 -> "可用"
+                else -> "较慢"
+            }
+            "${topHit.site}·$grade"
+        }
         holder.sources.text = ctx.getString(
             R.string.card_sources, show.playableSourceCount, show.maxEpisodes,
-        )
+        ) + if (topLabel.isNotBlank()) "  " + topLabel else ""
 
         Poster.bind(holder.poster, show.pic, holder.poster.width, show.name)
 
