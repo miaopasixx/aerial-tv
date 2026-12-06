@@ -211,6 +211,8 @@ class HomeActivity : android.app.Activity() {
      * 切回来先「贴图」——GPU 零重绘，切换变成翻页。贴图下一帧再后台重建真内容。
      */
     private val tabBitmaps = LinkedHashMap<Tab, android.graphics.Bitmap>(8, 0.75f)
+    /** 贴图期间推迟的重建（tab, feed）：切换帧零重建，撤贴图后补。 */
+    private var deferredRebuild: Pair<Tab, CatalogPool.ChannelFeed>? = null
     private lateinit var tabOverlay: ImageView
     private val recentCards = ArrayList<View>()
     private val favCards = ArrayList<View>()
@@ -709,7 +711,20 @@ class HomeActivity : android.app.Activity() {
         }
         // 贴图下一帧撤掉：真内容已在背后重建好，用户看到的是无缝替换。
         if (tabOverlay.visibility == View.VISIBLE) {
-            tabOverlay.post { tabOverlay.visibility = View.GONE }
+            tabOverlay.post {
+                tabOverlay.visibility = View.GONE
+                tabOverlay.setImageBitmap(null)
+                // 贴图期间没做的重建，现在补上（用户看到的是贴图→无缝换真内容）。
+                val deferred = deferredRebuild
+                deferredRebuild = null
+                if (deferred != null && activeTab == deferred.first) {
+                    renderChannelFilters(deferred.first.channel!!)
+                    applyChannelFeed(deferred.second, append = false)
+                    channelFocusAt = 0
+                    linkChannelControls()
+                    ensureChannelPersonalRows()
+                }
+            }
         }
         // 焦点明确留在导航页签上（哪怕已在页签上）：频道页签首访要拉十几秒，
         // 期间焦点若掉进内容区或丢失，用户按方向键毫无反应，像遥控器失灵。
@@ -728,7 +743,8 @@ class HomeActivity : android.app.Activity() {
         if (changed) snapshotTab(activeTab)
         // 有烤好的位图就先贴图：GPU 零重绘，切换瞬间完成；真内容在贴图背后重建。
         val instant = tabBitmaps.remove(tab)
-        if (instant != null && tab != Tab.SEARCH) {
+        val overlayShown = instant != null && tab != Tab.SEARCH
+        if (overlayShown) {
             tabOverlay.setImageBitmap(instant)
             tabOverlay.visibility = View.VISIBLE
         }
@@ -792,13 +808,62 @@ class HomeActivity : android.app.Activity() {
                     currentYear = "全部"
                     currentStatus = "全部"
                     currentSort = CatalogPool.SortOrder.CONSENSUS
-                    renderChannelFilters(tab.channel)
-                    applyChannelFeed(ready, append = false)
-                    channelFocusAt = 0
-                    linkChannelControls()
+                    if (overlayShown) {
+                        // 贴图那一帧不做任何重建（那是残余卡顿的来源）：真内容等贴图撤下再建。
+                        deferredRebuild = tab to ready
+                    } else {
+                        renderChannelFilters(tab.channel)
+                        applyChannelFeed(ready, append = false)
+                        channelFocusAt = 0
+                        linkChannelControls()
+                        ensureChannelPersonalRows()
+                    }
                 } else if (preloadingTabs.contains(tab)) {
                     // 预热还在跑：显示筛选行和加载态，预热完成时自己上屏。
                     renderChannelFilters(tab.channel)
+                } else if (snap != null && snap.items.isNotEmpty()) {
+                    // 这个页签之前看过：瞬间还原筛选条件和卡片，不重新拉取。
+                    currentSubGenre = snap.subGenre
+                    currentArea = snap.area
+                    currentYear = snap.year
+                    currentStatus = snap.status
+                    currentSort = snap.sort
+                    channelFocusAt = snap.focusAt.coerceAtLeast(0)
+                    if (overlayShown) {
+                        deferredRebuild = tab to CatalogPool.ChannelFeed(
+                            channel = tab.channel!!,
+                            subGenre = snap.subGenre,
+                            area = snap.area,
+                            sort = snap.sort,
+                            page = snap.page,
+                            items = snap.items,
+                            fromCache = true,
+                            activeSites = snap.activeSites,
+                            failedSites = snap.failedSites,
+                            hasMore = snap.hasMore,
+                            updatedAtMs = snap.updatedAtMs,
+                        )
+                    } else {
+                        renderChannelFilters(tab.channel)
+                        applyChannelFeed(
+                            CatalogPool.ChannelFeed(
+                                channel = tab.channel!!,
+                                subGenre = snap.subGenre,
+                                area = snap.area,
+                                sort = snap.sort,
+                                page = snap.page,
+                                items = snap.items,
+                                fromCache = true,
+                                activeSites = snap.activeSites,
+                                failedSites = snap.failedSites,
+                                hasMore = snap.hasMore,
+                                updatedAtMs = snap.updatedAtMs,
+                            ),
+                            append = false,
+                        )
+                        linkChannelControls()
+                        ensureChannelPersonalRows()
+                    }
                 } else if (changed || channelItems.isEmpty()) {
                     currentSubGenre = "全部"
                     currentArea = "全部"
@@ -811,8 +876,7 @@ class HomeActivity : android.app.Activity() {
                 } else {
                     linkChannelControls()
                 }
-                // 「最近在看 / 我的追剧」行：精选页有、频道页原来没有，补齐信息完整度。
-                ensureChannelPersonalRows()
+                if (deferredRebuild?.first != tab) ensureChannelPersonalRows()
             }
             tab == Tab.SEARCH -> {
                 syncSearchEmptyBlocks()
