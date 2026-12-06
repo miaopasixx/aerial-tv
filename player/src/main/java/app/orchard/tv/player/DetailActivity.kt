@@ -26,7 +26,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -711,17 +714,23 @@ class DetailActivity : Activity() {
                     pendingQuick.forEach { refresh(it) }
                 }
 
-                // 第二段：后台轻量补全剩余源 & 对已有「初筛」做更稳三点确认（只在停留详情页时跑）
-                for (hit in sortedHits()) {
-                    if (!isActive) break
-                    val existing = verdicts[hit.key]
-                    if (hit.key in unplayable) continue
-                    if (existing != null && !existing.quick) continue
-                    deepCheck(hit)
-                    SourceVerdictCache.put(
-                        loaded.key,
-                        SourceVerdictCache.Snapshot(verdicts.toMap(), unplayable.toSet(), complete = false),
-                    )
+                // 第二段：后台轻量补全剩余源 & 对已有「初筛」做更稳三点确认（只在停留详情页时跑）。
+                // 只对前 3 个源做：9 个源串行各 10 秒，徽标要挂一分多钟，看着像卡死；
+                // 并发跑，总共约 10 秒，其余源保持诚实的「待验」。
+                coroutineScope {
+                    sortedHits().take(3).map { hit ->
+                        async<Unit> {
+                            if (!isActive) return@async
+                            val existing = verdicts[hit.key]
+                            if (hit.key in unplayable) return@async
+                            if (existing != null && !existing.quick) return@async
+                            deepCheck(hit)
+                            SourceVerdictCache.put(
+                                loaded.key,
+                                SourceVerdictCache.Snapshot(verdicts.toMap(), unplayable.toSet(), complete = false),
+                            )
+                        }
+                    }.awaitAll()
                 }
                 if (isActive) {
                     SourceVerdictCache.put(
