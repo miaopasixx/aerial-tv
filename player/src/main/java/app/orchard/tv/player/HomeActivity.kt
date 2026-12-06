@@ -254,6 +254,9 @@ class HomeActivity : android.app.Activity() {
             importConfig(initConfigUrl)
         } else {
             loadFeatured(forceRefresh = false)
+            // 频道页签预热跟精选页**并行**跑：精选要聚合十几秒，只等它跑完再预热的话，
+            // 用户中途切页签还是冷缓存。并行后首次切页大概率已热。
+            preloadChannelTabs()
         }
     }
 
