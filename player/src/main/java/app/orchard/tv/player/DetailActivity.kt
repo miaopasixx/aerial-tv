@@ -89,7 +89,6 @@ class DetailActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_detail)
         Glass.requestWindowBlur(this)
-
         poster = findViewById(R.id.poster)
         title = findViewById(R.id.title)
         meta = findViewById(R.id.meta)
@@ -123,6 +122,18 @@ class DetailActivity : Activity() {
         }
         show = loaded
         bind(loaded)
+    }
+
+    private fun releaseDetailViews() {
+        epBox.removeAllViews()
+        sourceBox.removeAllViews()
+        tileRows.clear()
+        sourceRows.clear()
+    }
+
+    private fun rebuildDetailViews() {
+        renderSources()
+        renderEpisodes(episodes)
     }
 
     private fun bind(loaded: Show) {
@@ -1044,6 +1055,12 @@ class DetailActivity : Activity() {
             updatePreferStatus()
         }
         super.onStop()
+        if (!isFinishing) releaseDetailViews()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (tileRows.isEmpty() && episodes.isNotEmpty()) rebuildDetailViews()
     }
 
     override fun onDestroy() {
