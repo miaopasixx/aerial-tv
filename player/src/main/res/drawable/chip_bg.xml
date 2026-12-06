@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  胶囊按钮（清空、排序、返回、倍速、上一集/下一集…）。
+
+  小块用**反白**：拿到焦点就整块变白、字翻成墨色。面积小，白一下不刺眼，
+  但远看就是屏幕上唯一的高亮点 —— 这是电视上最省认知的焦点语汇。
+  「已选中」不能用白色（白色已经被焦点占用了），改用品牌紫的淡洗底 + 紫边。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item android:state_focused="true" android:state_selected="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/accent" />
+            <corners android:radius="@dimen/r_pill" />
+            <stroke android:width="2dp" android:color="@color/brand_solid" />
+        </shape>
+    </item>
+
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/accent" />
+            <corners android:radius="@dimen/r_pill" />
+            <stroke android:width="1.5dp" android:color="@color/brand_dim" />
+        </shape>
+    </item>
+
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/accent_press" />
+            <corners android:radius="@dimen/r_pill" />
+        </shape>
+    </item>
+
+    <item android:state_selected="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/brand_wash" />
+            <corners android:radius="@dimen/r_pill" />
+            <stroke android:width="1.5dp" android:color="@color/brand_dim" />
+        </shape>
+    </item>
+
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/surface" />
+            <corners android:radius="@dimen/r_pill" />
+            <stroke android:width="1dp" android:color="@color/outline" />
+        </shape>
+    </item>
+</selector>

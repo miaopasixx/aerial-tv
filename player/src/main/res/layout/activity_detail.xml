@@ -1,0 +1,270 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/detailScroll"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:orientation="vertical"
+        android:paddingLeft="@dimen/page_h"
+        android:paddingRight="@dimen/page_h"
+        android:paddingTop="@dimen/page_v"
+        android:paddingBottom="40dp">
+
+        <!-- 顶部：返回 + 追剧 + 立即播放/接着看 + 锁定此源 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/back"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/chip_h"
+                android:background="@drawable/chip_bg"
+                android:textColor="@color/chip_text"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingLeft="22dp"
+                android:paddingRight="22dp"
+                style="@style/TextChip"
+                android:text="@string/detail_back" />
+
+            <TextView
+                android:id="@+id/favToggle"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/chip_h"
+                android:layout_marginLeft="@dimen/gap_sm"
+                android:background="@drawable/chip_bg"
+                android:textColor="@color/chip_text_switch"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingLeft="22dp"
+                android:paddingRight="22dp"
+                style="@style/TextChip" />
+
+            <!-- 主 CTA：「▶ 立即播放」或「▶ 接着看第 N 集 · mm:ss」 -->
+            <TextView
+                android:id="@+id/resume"
+                android:layout_width="wrap_content"
+                android:layout_height="56dp"
+                android:layout_marginLeft="@dimen/gap_sm"
+                android:background="@drawable/cta_primary_bg"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingLeft="22dp"
+                android:paddingRight="22dp"
+                android:textStyle="bold"
+                style="@style/TextChip"
+                android:textColor="@color/cta_primary_text" />
+
+            <!-- 「锁定此源」：开启后详情页与播中不再自动换源 -->
+            <TextView
+                android:id="@+id/lockToggle"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/chip_h"
+                android:layout_marginLeft="@dimen/gap_sm"
+                android:background="@drawable/chip_bg"
+                android:textColor="@color/chip_text_switch"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingLeft="20dp"
+                android:paddingRight="20dp"
+                style="@style/TextChip"
+                android:text="@string/detail_lock_on" />
+        </LinearLayout>
+
+        <!-- 海报 + 标题区 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/gap_md"
+            android:clipChildren="false"
+            android:orientation="horizontal">
+
+            <app.orchard.tv.player.RoundImageView
+                android:id="@+id/poster"
+                android:layout_width="150dp"
+                android:layout_height="214dp"
+                android:background="@drawable/poster_bg"
+                android:contentDescription="@string/card_poster"
+                android:scaleType="centerCrop" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="26dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    style="@style/TextHero" />
+
+                <TextView
+                    android:id="@+id/meta"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/gap_sm"
+                    style="@style/TextMeta" />
+
+                <TextView
+                    android:id="@+id/preferStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/brand"
+                    style="@style/TextCaption" />
+
+                <TextView
+                    android:id="@+id/stars"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    style="@style/TextMeta" />
+
+                <TextView
+                    android:id="@+id/synopsis"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/gap_sm"
+                    android:background="@drawable/synopsis_bg"
+                    android:textColor="@color/label_dim"
+                    android:clickable="true"
+                    android:ellipsize="end"
+                    android:focusable="true"
+                    android:lineSpacingExtra="4dp"
+                    android:maxLines="3"
+                    android:paddingLeft="14dp"
+                    android:paddingRight="14dp"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="10dp"
+                    style="@style/TextBody" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 浅色内容面板：选源是详情页里唯一需要「读、比、下决定」的动作。
+             把它从深底里拎出来放进一张浅色纸面，视线自然收在这里；
+             上下仍是深底，不会变成一整块发光的白板。 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/gap_lg"
+            android:background="@drawable/panel_light"
+            android:orientation="vertical"
+            android:paddingLeft="20dp"
+            android:paddingTop="18dp"
+            android:paddingRight="20dp"
+            android:paddingBottom="20dp">
+
+        <!-- 源区块的标题行：标题 + 说明 + 重测本页源 + 排序 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/sourceLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                style="@style/TextCardTitleDark" />
+
+            <TextView
+                android:id="@+id/sourceHint"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="14dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/light_label_mute"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/retestBtn"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginLeft="@dimen/gap_sm"
+                android:background="@drawable/chip_light_bg"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:paddingLeft="16dp"
+                android:paddingRight="16dp"
+                style="@style/TextMetaDark"
+                android:text="@string/detail_retest" />
+
+            <TextView
+                android:id="@+id/sortToggle"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginLeft="@dimen/gap_sm"
+                android:background="@drawable/chip_light_bg"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:paddingLeft="18dp"
+                android:paddingRight="18dp"
+                style="@style/TextMetaDark" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/sourceList"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/gap_sm"
+            android:orientation="vertical" />
+        </LinearLayout>
+
+        <!-- 剧集区块 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/gap_lg"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/epLabel"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                style="@style/TextSection" />
+
+            <TextView
+                android:id="@+id/epStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                style="@style/TextCaption" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/epList"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/gap_md"
+            android:orientation="vertical" />
+    </LinearLayout>
+</ScrollView>

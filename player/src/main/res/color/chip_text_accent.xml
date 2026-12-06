@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 「选集 / 换源」这颗主按钮的字：平时品牌紫（在玻璃上比白字更有点击感），焦点白底时翻墨色。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:color="@color/bg" />
+    <item android:color="@color/brand" />
+</selector>

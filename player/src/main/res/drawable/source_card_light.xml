@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  播放源卡片（浅色版）。
+
+  在浅面板上还是「白卡片 + 一道浅边」那套，不再用玻璃：
+  白底上叠半透明白什么也看不出来，只会显脏。
+  焦点 = 2dp 紫边 + 微微提起（白更亮），比反白温和，符合卡片体量。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/light_surface" />
+            <corners android:radius="@dimen/r_md" />
+            <stroke android:width="2dp" android:color="@color/light_brand" />
+        </shape>
+    </item>
+    <item android:state_selected="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/light_brand_wash" />
+            <corners android:radius="@dimen/r_md" />
+            <stroke android:width="1dp" android:color="@color/light_brand" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/light_surface" />
+            <corners android:radius="@dimen/r_md" />
+            <stroke android:width="1dp" android:color="@color/light_outline" />
+        </shape>
+    </item>
+</selector>

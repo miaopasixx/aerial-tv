@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  海报底板（占位色 + 圆角）。
+  位图的圆角不靠这里的 corners，也不靠 XML 的 clipToOutline ——
+  那个属性是 API 31 才有的，电视（Android 9）上被静默忽略，于是图是直角、卡是圆角。
+  真正裁切在 Poster.bind() 里调 View.clipRound()，见 RoundedClip.kt。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/surface_focus" />
+    <corners android:radius="@dimen/r_card" />
+</shape>

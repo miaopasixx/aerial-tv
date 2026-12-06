@@ -1,0 +1,1025 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Aerial Play 第二阶段主界面：
+  - 顶部轻导航栏：精选 | 电影 | 电视剧 | 动漫 | 综艺 | 🔍 搜索 | 导入配置
+  - 主内容区按页签切换：
+    1) 精选首页（Hero 横幅 + 最近在看 + 我的追剧 + 多站共识片库货架）
+    2) 频道海报墙（子类型/地区/排序筛选 + 5 列 2:3 竖版海报网格）
+    3) 搜索页签（保留原有搜索框、手机输入、历史词与 2 列结果）
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/homeRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:orientation="vertical"
+    android:paddingLeft="@dimen/page_h"
+    android:paddingTop="10dp"
+    android:paddingRight="@dimen/page_h"
+    android:paddingBottom="10dp">
+
+    <!-- 顶部轻导航栏 -->
+    <LinearLayout
+        android:id="@+id/topNavBar"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/brandTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="16dp"
+            android:includeFontPadding="false"
+            android:text="@string/app_name"
+            android:textColor="@color/brand"
+            android:textSize="19sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/navTabs"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/navFeatured"
+                android:layout_width="@dimen/nav_tab_w"
+                android:layout_height="40dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/nav_tab_bg"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp"
+                android:text="@string/nav_featured"
+                android:textColor="@color/nav_tab_text"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/navMovie"
+                android:layout_width="@dimen/nav_tab_w"
+                android:layout_height="40dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/nav_tab_bg"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp"
+                android:text="@string/nav_movie"
+                android:textColor="@color/nav_tab_text"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/navSeries"
+                android:layout_width="@dimen/nav_tab_w"
+                android:layout_height="40dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/nav_tab_bg"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp"
+                android:text="@string/nav_series"
+                android:textColor="@color/nav_tab_text"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/navAnime"
+                android:layout_width="@dimen/nav_tab_w"
+                android:layout_height="40dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/nav_tab_bg"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp"
+                android:text="@string/nav_anime"
+                android:textColor="@color/nav_tab_text"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/navVariety"
+                android:layout_width="@dimen/nav_tab_w"
+                android:layout_height="40dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/nav_tab_bg"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp"
+                android:text="@string/nav_variety"
+                android:textColor="@color/nav_tab_text"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/navSearch"
+                android:layout_width="@dimen/nav_tab_w"
+                android:layout_height="40dp"
+                android:background="@drawable/nav_tab_bg"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp"
+                android:text="@string/nav_search"
+                android:textColor="@color/nav_tab_text"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/importBtn"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginStart="12dp"
+            android:background="@drawable/nav_ghost_bg"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:paddingLeft="14dp"
+            android:paddingRight="14dp"
+            android:text="@string/nav_settings"
+            android:textColor="@color/nav_ghost_text"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <!-- 主内容区 -->
+    <!-- 只裁上下的容器：焦点放大要能横向溢出，滚动内容不能盖住顶部导航栏。 -->
+    <app.orchard.tv.player.VerticalClipFrameLayout
+        android:id="@+id/tabContentRoot"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="8dp"
+        android:layout_weight="1"
+        android:clipChildren="false"
+        android:clipToPadding="false">
+        <ScrollView
+            android:id="@+id/featuredContainer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:fillViewport="true"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/featuredBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="vertical"
+                android:paddingTop="4dp"
+                android:paddingBottom="28dp">
+
+                <!-- 顶部 Hero 焦点横幅（约占屏高 36%） -->
+                <!-- 原来这里还有一行「健康池在线 N 站·聚合 M 部热片」的胶囊：它是内部术语，
+                     而且直接占掉 40dp，把第一架货架的卡片标题顶到屏幕外（实测只露半行）。
+                     片库状态改由设置页里的站点健康度说明，首页不再占位。 -->
+
+                <app.orchard.tv.player.RoundFrameLayout
+                    android:id="@+id/heroCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="168dp"
+                    android:background="@drawable/hero_bg"
+                    android:clipChildren="true"
+                    android:clipToOutline="true"
+                    android:clipToPadding="true"
+                    android:visibility="gone">
+
+                    <FrameLayout
+                        android:id="@+id/heroPosterBox"
+                        android:layout_width="520dp"
+                        android:layout_height="match_parent"
+                        android:layout_gravity="end"
+                        android:clipChildren="true"
+                        android:clipToOutline="true">
+
+                        <app.orchard.tv.player.RoundImageView
+                            android:id="@+id/heroPoster"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:alpha="0.72"
+                            android:background="@drawable/poster_bg"
+                            android:clipToOutline="true"
+                            android:contentDescription="@string/card_poster"
+                            android:scaleType="centerCrop" />
+                    </FrameLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/hero_scrim" />
+
+                    <LinearLayout
+                        android:layout_width="560dp"
+                        android:layout_height="match_parent"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:gravity="center_vertical"
+                        android:orientation="vertical"
+                        android:paddingLeft="24dp"
+                        android:paddingTop="14dp"
+                        android:paddingRight="20dp"
+                        android:paddingBottom="14dp">
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/heroBadge"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/poster_badge_bg"
+                                android:includeFontPadding="false"
+                                android:paddingLeft="10dp"
+                                android:paddingTop="4dp"
+                                android:paddingRight="10dp"
+                                android:paddingBottom="4dp"
+                                android:textColor="@color/brand"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+
+                            <!-- 分页指示用小圆点，不用「1 / 5」文本：圆点扫一眼就知道还有几张、
+                                 现在在第几张，文本要读一遍才懂。 -->
+                            <LinearLayout
+                                android:id="@+id/heroDots"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="12dp"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/heroTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:ellipsize="end"
+                            android:includeFontPadding="false"
+                            android:letterSpacing="-0.015"
+                            android:maxLines="1"
+                            android:textColor="@color/label"
+                            android:textSize="30sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/heroMeta"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="5dp"
+                            android:ellipsize="end"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:textColor="@color/label_dim"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:id="@+id/heroSynopsis"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:textColor="@color/label_mute"
+                            android:textSize="14sp" />
+
+                        <LinearLayout
+                            android:id="@+id/heroActions"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:clipChildren="false"
+                            android:clipToPadding="false"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/heroPrev"
+                                android:layout_width="34dp"
+                                android:layout_height="40dp"
+                                android:layout_marginEnd="8dp"
+                                android:background="@drawable/chip_bg"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:includeFontPadding="false"
+                                android:text="@string/hero_prev"
+                                android:textColor="@color/chip_text"
+                                android:textSize="19sp" />
+
+                            <TextView
+                                android:id="@+id/heroPlayBtn"
+                                android:layout_width="wrap_content"
+                                android:layout_height="40dp"
+                                android:layout_marginEnd="10dp"
+                                android:background="@drawable/cta_primary_bg"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:includeFontPadding="false"
+                                android:paddingLeft="20dp"
+                                android:paddingRight="20dp"
+                                android:text="@string/hero_play_now"
+                                android:textColor="@color/cta_primary_text"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/heroDetailBtn"
+                                android:layout_width="wrap_content"
+                                android:layout_height="40dp"
+                                android:layout_marginEnd="8dp"
+                                android:background="@drawable/chip_bg"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:includeFontPadding="false"
+                                android:paddingLeft="18dp"
+                                android:paddingRight="18dp"
+                                android:text="@string/hero_detail_sources"
+                                android:textColor="@color/chip_text"
+                                android:textSize="15sp" />
+
+                            <TextView
+                                android:id="@+id/heroNext"
+                                android:layout_width="34dp"
+                                android:layout_height="40dp"
+                                android:background="@drawable/chip_bg"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:includeFontPadding="false"
+                                android:text="@string/hero_next"
+                                android:textColor="@color/chip_text"
+                                android:textSize="19sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </app.orchard.tv.player.RoundFrameLayout>
+
+                <!-- 首批精选海报货架（紧贴 Hero 下方，确保 1080p 首屏可见海报） -->
+                <LinearLayout
+                    android:id="@+id/firstShelfBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:orientation="vertical" />
+
+                <!-- 最近在看（继续观看） -->
+                <LinearLayout
+                    android:id="@+id/recentBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        style="@style/TextSection"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/home_recent" />
+
+                    <app.orchard.tv.player.FocusRowScrollView
+                        android:id="@+id/recentBar"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:paddingTop="8dp"
+                        android:paddingBottom="8dp"
+                        android:scrollbars="none">
+
+                        <LinearLayout
+                            android:id="@+id/recentRow"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal" />
+                    </app.orchard.tv.player.FocusRowScrollView>
+                </LinearLayout>
+
+                <!-- 我的追剧 -->
+                <LinearLayout
+                    android:id="@+id/favBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        style="@style/TextSection"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/home_favorites" />
+
+                    <app.orchard.tv.player.FocusRowScrollView
+                        android:id="@+id/favBar"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:paddingTop="8dp"
+                        android:paddingBottom="8dp"
+                        android:scrollbars="none">
+
+                        <LinearLayout
+                            android:id="@+id/favRow"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal" />
+                    </app.orchard.tv.player.FocusRowScrollView>
+                </LinearLayout>
+
+                <!-- 多站共识片库货架 -->
+                <LinearLayout
+                    android:id="@+id/shelvesBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:orientation="vertical" />
+
+                <!-- 精选页首次加载或空状态 -->
+                <LinearLayout
+                    android:id="@+id/featuredStatusBox"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="48dp"
+                    android:background="@drawable/card_bg"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:gravity="center"
+                    android:minWidth="420dp"
+                    android:orientation="vertical"
+                    android:paddingLeft="36dp"
+                    android:paddingTop="28dp"
+                    android:paddingRight="36dp"
+                    android:paddingBottom="28dp"
+                    android:visibility="gone">
+
+                    <!-- 横向不确定进度条：电视上转圈太小、看不清在动，一条横向滚动条
+                         隔三米也能看出来「还在跑」。 -->
+                    <ProgressBar
+                        android:id="@+id/featuredProgress"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="220dp"
+                        android:layout_height="4dp"
+                        android:indeterminate="true"
+                        android:indeterminateTint="@color/brand" />
+
+                    <TextView
+                        android:id="@+id/featuredStatusText"
+                        style="@style/TextStatusDark"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center"
+                        android:text="@string/pool_status_loading" />
+
+                    <LinearLayout
+                        android:id="@+id/featuredActionRow"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="18dp"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:gravity="center"
+                        android:orientation="horizontal"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/featuredRetryBtn"
+                            style="@style/TextChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="@dimen/chip_h"
+                            android:layout_marginEnd="10dp"
+                            android:background="@drawable/cta_primary_bg"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:paddingLeft="22dp"
+                            android:paddingRight="22dp"
+                            android:text="@string/retry_load"
+                            android:textColor="@color/cta_primary_text"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/featuredSettingsBtn"
+                            style="@style/TextChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="@dimen/chip_h"
+                            android:layout_marginEnd="10dp"
+                            android:background="@drawable/chip_bg"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:paddingLeft="20dp"
+                            android:paddingRight="20dp"
+                            android:text="@string/open_settings_action"
+                            android:textColor="@color/chip_text" />
+
+                        <TextView
+                            android:id="@+id/featuredSearchBtn"
+                            style="@style/TextChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="@dimen/chip_h"
+                            android:background="@drawable/chip_bg"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:paddingLeft="20dp"
+                            android:paddingRight="20dp"
+                            android:text="@string/open_search_action"
+                            android:textColor="@color/chip_text" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- 2. 频道分类页（电影 / 电视剧 / 动漫 / 综艺） -->
+        <LinearLayout
+            android:id="@+id/channelContainer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <!-- 子类型筛选 chip + 状态计数 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <app.orchard.tv.player.FocusRowScrollView
+                    android:id="@+id/genreScroll"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:clipChildren="true"
+                    android:clipToPadding="false"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="8dp"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/genreRow"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+                </app.orchard.tv.player.FocusRowScrollView>
+
+            </LinearLayout>
+
+            <!-- 地区 + 排序 -->
+            <LinearLayout
+                android:id="@+id/channelControlRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <app.orchard.tv.player.FocusRowScrollView
+                    android:id="@+id/areaScroll"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:clipChildren="true"
+                    android:clipToPadding="false"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="6dp"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/areaRow"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+                </app.orchard.tv.player.FocusRowScrollView>
+
+                <TextView
+                    android:id="@+id/channelStatus"
+                    style="@style/TextCaption"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:maxLines="1"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/sortChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="14dp"
+                    android:background="@drawable/chip_bg"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:paddingLeft="14dp"
+                    android:paddingRight="14dp"
+                    android:text="@string/sort_consensus"
+                    android:textColor="@color/chip_text_switch"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <ProgressBar
+                android:id="@+id/channelProgress"
+                style="@android:style/Widget.Material.ProgressBar.Horizontal"
+                android:layout_width="match_parent"
+                android:layout_height="3dp"
+                android:layout_marginTop="6dp"
+                android:indeterminate="true"
+                android:indeterminateTint="@color/brand"
+                android:visibility="gone" />
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginTop="8dp"
+                android:layout_weight="1"
+                android:clipChildren="false"
+                android:clipToPadding="false">
+
+                <!-- 网格自己 clipChildren=false（要让焦点放大溢出），
+                     所以纵向由这一层兜住：滚动时不能画到上面的筛选 chip 上。 -->
+                <app.orchard.tv.player.VerticalClipFrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent">
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/channelGrid"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:paddingTop="6dp"
+                        android:paddingBottom="28dp"
+                        android:scrollbars="none" />
+                </app.orchard.tv.player.VerticalClipFrameLayout>
+
+                <TextView
+                    android:id="@+id/channelLoadMorePill"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom|center_horizontal"
+                    android:layout_marginBottom="10dp"
+                    android:background="@drawable/scrim_pill"
+                    android:includeFontPadding="false"
+                    android:paddingLeft="18dp"
+                    android:paddingTop="8dp"
+                    android:paddingRight="18dp"
+                    android:paddingBottom="8dp"
+                    android:textColor="@color/label"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/channelEmptyBox"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:background="@drawable/card_bg"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:gravity="center"
+                    android:minWidth="420dp"
+                    android:orientation="vertical"
+                    android:paddingLeft="36dp"
+                    android:paddingTop="28dp"
+                    android:paddingRight="36dp"
+                    android:paddingBottom="28dp"
+                    android:visibility="gone">
+
+                    <ProgressBar
+                        android:id="@+id/channelEmptyProgress"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="220dp"
+                        android:layout_height="4dp"
+                        android:indeterminate="true"
+                        android:indeterminateTint="@color/brand"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/channelEmpty"
+                        style="@style/TextStatusDark"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:gravity="center"
+                        android:text="@string/pool_status_empty" />
+
+                    <LinearLayout
+                        android:id="@+id/channelActionRow"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:gravity="center"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/channelRetryBtn"
+                            style="@style/TextChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="@dimen/chip_h"
+                            android:layout_marginEnd="10dp"
+                            android:background="@drawable/cta_primary_bg"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:paddingLeft="22dp"
+                            android:paddingRight="22dp"
+                            android:text="@string/retry_load"
+                            android:textColor="@color/cta_primary_text"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/channelSettingsBtn"
+                            style="@style/TextChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="@dimen/chip_h"
+                            android:background="@drawable/chip_bg"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:paddingLeft="20dp"
+                            android:paddingRight="20dp"
+                            android:text="@string/open_settings_action"
+                            android:textColor="@color/chip_text" />
+                    </LinearLayout>
+                </LinearLayout>
+            </FrameLayout>
+        </LinearLayout>
+
+        <!-- 3. 🔍 搜索页签（保留原有搜索框、手机输入、历史词与 2 列结果） -->
+        <LinearLayout
+            android:id="@+id/searchContainer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <EditText
+                    android:id="@+id/query"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/field_h"
+                    android:layout_weight="1"
+                    android:background="@drawable/field_bg"
+                    android:cursorVisible="false"
+                    android:drawableStart="@drawable/ic_search"
+                    android:drawablePadding="@dimen/gap_md"
+                    android:hint="@string/search_hint"
+                    android:imeOptions="actionSearch|flagNoExtractUi"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:paddingLeft="16dp"
+                    android:paddingRight="18dp"
+                    android:singleLine="true"
+                    android:textColor="@color/label"
+                    android:textColorHint="@color/label_mute"
+                    android:textSize="20sp" />
+
+                <TextView
+                    android:id="@+id/pinyinBtn"
+                    style="@style/TextChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/chip_h"
+                    android:layout_marginStart="10dp"
+                    android:background="@drawable/chip_bg"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingLeft="18dp"
+                    android:paddingRight="18dp"
+                    android:text="@string/search_pinyin_btn"
+                    android:textColor="@color/chip_text_accent" />
+
+                <TextView
+                    android:id="@+id/phoneBtn"
+                    style="@style/TextChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/chip_h"
+                    android:layout_marginStart="10dp"
+                    android:background="@drawable/chip_bg"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingLeft="18dp"
+                    android:paddingRight="18dp"
+                    android:text="@string/search_phone_btn"
+                    android:textColor="@color/chip_text_accent" />
+
+                <TextView
+                    android:id="@+id/stopSearchBtn"
+                    style="@style/TextChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/chip_h"
+                    android:layout_marginStart="10dp"
+                    android:background="@drawable/chip_bg"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingLeft="18dp"
+                    android:paddingRight="18dp"
+                    android:text="@string/search_stop_btn"
+                    android:textColor="@color/chip_text_warn"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/clear"
+                    style="@style/TextChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/chip_h"
+                    android:layout_marginStart="10dp"
+                    android:background="@drawable/chip_bg"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingLeft="20dp"
+                    android:paddingRight="20dp"
+                    android:text="@string/search_clear"
+                    android:textColor="@color/chip_text"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/phoneHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/gap_sm"
+                android:textColor="@color/label_mute"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/status"
+                style="@style/TextMeta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/gap_md"
+                android:visibility="gone" />
+
+            <ProgressBar
+                android:id="@+id/progress"
+                style="@android:style/Widget.Material.ProgressBar.Horizontal"
+                android:layout_width="match_parent"
+                android:layout_height="3dp"
+                android:layout_marginTop="@dimen/gap_sm"
+                android:indeterminate="true"
+                android:indeterminateTint="@color/accent"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/historyBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/gap_md"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/TextSection"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/search_history" />
+
+                <app.orchard.tv.player.FocusRowScrollView
+                    android:id="@+id/historyBar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/gap_sm"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="8dp"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/historyRow"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+                </app.orchard.tv.player.FocusRowScrollView>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/idleBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/gap_xl"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/idleIcon"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:contentDescription="@string/search_idle"
+                    android:src="@drawable/ic_search" />
+
+                <TextView
+                    android:id="@+id/idleTitle"
+                    style="@style/TextCardTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/gap_md"
+                    android:text="@string/search_idle" />
+
+                <TextView
+                    android:id="@+id/tip"
+                    style="@style/TextCaption"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/gap_sm"
+                    android:text="@string/home_tip" />
+
+                <!-- 空态里给几个热门片名：遥控器打字最痛，点一下就能搜。 -->
+                <LinearLayout
+                    android:id="@+id/idleSamples"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/gap_lg"
+                    android:clipChildren="false"
+                    android:gravity="center"
+                    android:orientation="horizontal" />
+            </LinearLayout>
+
+            <app.orchard.tv.player.VerticalClipFrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginTop="@dimen/gap_md"
+                android:layout_weight="1">
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/list"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:paddingBottom="@dimen/gap_lg"
+                    android:scrollbars="none" />
+            </app.orchard.tv.player.VerticalClipFrameLayout>
+        </LinearLayout>
+    </app.orchard.tv.player.VerticalClipFrameLayout>
+</LinearLayout>

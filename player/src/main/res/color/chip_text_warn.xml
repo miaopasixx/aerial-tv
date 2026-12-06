@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 「再按一次清空」：警示用桃橙；焦点白底时翻墨色，否则橙字压白底看不清。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:color="@color/bg" />
+    <item android:color="@color/amber" />
+</selector>

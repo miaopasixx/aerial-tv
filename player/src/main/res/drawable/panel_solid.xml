@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  首页/搜索页上的大浮层（拼音键盘、片源与设置）。
+
+  card_video 是给「压在视频画面上」的面板用的 70% 深底：背后是一帧电影画面，
+  透一点光反而像玻璃。但首页是浅色渐变 + 大块海报，70% 会把二维码、标题、
+  提示文字全透上来，九宫格按键看起来像浮在半透明纸上（真机截图确认过）。
+
+  所以非视频场景的浮层改用 95% 深底，只留一点点透光保持层次，文字对比度优先。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#FA0C0918" />
+            <corners android:radius="@dimen/r_lg" />
+            <stroke android:width="1dp" android:color="#4DFFFFFF" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="linear"
+                android:angle="270"
+                android:startColor="@color/glass_top"
+                android:centerColor="@color/glass_mid"
+                android:endColor="@color/glass_bottom"
+                android:centerY="0.3" />
+            <corners android:radius="@dimen/r_lg" />
+        </shape>
+    </item>
+</layer-list>

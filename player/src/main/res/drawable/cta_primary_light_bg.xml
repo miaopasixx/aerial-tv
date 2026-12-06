@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 浅面板上的主按钮（导入）。白字压在品牌紫上，焦点换墨边。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/light_brand" />
+            <corners android:radius="@dimen/r_pill" />
+            <stroke android:width="2dp" android:color="@color/light_label" />
+        </shape>
+    </item>
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <solid android:color="#FF4A36B0" />
+            <corners android:radius="@dimen/r_pill" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/light_brand" />
+            <corners android:radius="@dimen/r_pill" />
+        </shape>
+    </item>
+</selector>

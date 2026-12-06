@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  两套底色，一套记号。
+
+  **深色（主界面：精选 / 频道货架）** —— 暖炭，不是纯黑：
+  纯黑 #000 会把海报的暗部一起吃掉，层次全平；暖炭 #14110F 带一点点红黄倾向，
+  在 LCD 上不发灰、在 OLED 上也不拖影。界面的所有亮度都预留给海报本身，
+  其余元素一律半透明白，越不显眼越好。
+
+  **浅色（详情页 / 设置 / 搜索）** —— 暖灰白，不是纯白 #FFF：
+  纯白在电视上刺眼，而且 LCD 的背光不均、四角漏光会在纯白上暴露，
+  反而显廉价。暖灰白 #F5F3F0 压得住，配柔和投影才像纸不像塑料。
+
+  token 名字沿用旧名（bg / label / surface …），值整体换过：
+  布局文件不用动，换主题就是换这里。
+-->
+<resources>
+    <!-- 深色底 -->
+    <color name="bg">#FF14110F</color>
+    <color name="bg_deep">#FF0B0908</color>
+
+    <!-- 深色页上的面：全部半透明白，叠在暖炭上自动偏暖 -->
+    <color name="surface">#1FFFFFFF</color>
+    <color name="surface_subtle">#12FFFFFF</color>
+    <color name="surface_hover">#2BFFFFFF</color>
+    <color name="surface_focus">#38FFFFFF</color>
+
+    <color name="outline">#1AFFFFFF</color>
+    <color name="outline_strong">#33FFFFFF</color>
+
+    <!-- 文字：暖白，不用冷白 #FFF —— 冷白配暖底会发青 -->
+    <color name="label">#FFF7F4F0</color>
+    <color name="label_dim">#FFC9C3BA</color>
+    <color name="label_mute">#FF968F85</color>
+
+    <color name="accent">#FFFFFFFF</color>
+    <color name="accent_dim">#73FFFFFF</color>
+    <color name="accent_wash">#29FFFFFF</color>
+    <color name="accent_press">#D9FFFFFF</color>
+
+    <!-- 品牌色：降饱和的柔紫。以前 #A78BFA 在紫蓝渐变大底上还行，
+         换到暖炭底后太跳，会和海报抢注意力。 -->
+    <color name="brand">#FFB9A8FF</color>
+    <color name="brand_solid">#FF8B6DF6</color>
+    <color name="brand_dim">#8CB9A8FF</color>
+    <color name="brand_wash">#26B9A8FF</color>
+    <color name="poster_fallback">#FF221E1A</color>
+
+    <color name="green">#FF7FD6A5</color>
+    <color name="amber">#FFE8B87F</color>
+    <color name="red">#FFF08A8A</color>
+    <color name="green_wash">#297FD6A5</color>
+    <color name="amber_wash">#29E8B87F</color>
+    <color name="red_wash">#29F08A8A</color>
+
+    <color name="scrim">#B8000000</color>
+    <color name="scrim_soft">#5C000000</color>
+    <color name="badge_glass">#C413100E</color>
+
+    <color name="glass_top">#33FFFFFF</color>
+    <color name="glass_mid">#0AFFFFFF</color>
+    <color name="glass_bottom">#1F000000</color>
+
+    <!-- 主界面底色渐变的三个停靠点：极暗暖炭，只是让大屏不死板，
+         不再是以前那层抢戏的桃→紫→蓝。 -->
+    <color name="bg_grad_a">#FF1C1714</color>
+    <color name="bg_grad_b">#FF12100E</color>
+    <color name="bg_grad_c">#FF0C0A09</color>
+
+    <!-- ===== 浅色页（详情 / 设置 / 搜索）=====
+         深色沉浸留给找片，需要读长文和做决定的地方换成浅色卡片：
+         字更清楚、表单更好读、遥控器焦点在白底上最醒目。 -->
+    <color name="light_bg">#FFF5F3F0</color>
+    <color name="light_surface">#FFFFFFFF</color>
+    <color name="light_surface_alt">#FFEDEAE4</color>
+    <color name="light_label">#FF16130F</color>
+    <color name="light_label_dim">#FF5E5850</color>
+    <color name="light_label_mute">#FF8A8378</color>
+    <color name="light_outline">#1A000000</color>
+    <color name="light_shadow">#14000000</color>
+    <!-- 浅底上的强调色必须比深色版更暗：同一个紫 #8B6DF6 放到白底上会糊成一片。 -->
+    <color name="light_brand">#FF5B45C9</color>
+    <color name="light_brand_wash">#FFEDE8FF</color>
+    <color name="light_green">#FF146C43</color>
+    <color name="light_amber">#FF9A6A0B</color>
+    <color name="light_red">#FFB3261E</color>
+    <color name="light_on_color">#FFFFFFFF</color>
+    <!-- 状态徽标的浅底：实色块在白卡上像贴纸，浅底 + 深字才像标注。 -->
+    <color name="light_green_wash">#FFE7F4EC</color>
+    <color name="light_amber_wash">#FFFBF1DE</color>
+    <color name="light_red_wash">#FFFBEAE8</color>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 开关类胶囊（追剧、排序）：焦点墨字，选中品牌紫，平时白。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:color="@color/bg" />
+    <item android:state_selected="true" android:color="@color/brand" />
+    <item android:color="@color/label" />
+</selector>

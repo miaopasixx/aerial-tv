@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 小徽标（不会卡 / 当前 / 看到第几集）。白色实底 + 代码里 backgroundTintList 上色。
+     半径按徽标自身高度收紧（约 17dp 高 → 3dp），保留更高直角比例。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FFFFFFFF" />
+    <corners android:radius="3dp" />
+</shape>

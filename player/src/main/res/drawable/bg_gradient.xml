@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  主界面底色：暖炭暗房。
+
+  以前是桃→紫→蓝的大渐变，颜色本身很漂亮，但它是一块「比海报还亮」的背景，
+  视线先被背景吸走，海报反而像贴在墙上的纸片。
+
+  现在整块退到 #1C1714 → #0B0908 之间，只在左上角留一团几乎看不见的暖光
+  （alpha 0x0D，肉眼是「这块不是死黑」，不是「这里有块光」），
+  底部压暗给页脚支撑。屏幕上唯一亮的东西就是海报。
+
+  光晕仍用「预柔化」的大半径径向渐变而不是运行时模糊：
+  API 21 的老电视和 API 31+ 的新机上一致，且不每帧重算。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="linear"
+                android:angle="315"
+                android:startColor="@color/bg_grad_a"
+                android:centerColor="@color/bg_grad_b"
+                android:endColor="@color/bg_grad_c" />
+        </shape>
+    </item>
+
+    <!-- 左上角暖光：0x0D 的白热，比原来 0x40 退了四倍 -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="980dp"
+                android:centerX="0.08"
+                android:centerY="0.00"
+                android:startColor="#0DFFB27A"
+                android:endColor="#00FFB27A" />
+        </shape>
+    </item>
+
+    <!-- 右下角一点点冷调，避免整屏偏黄（暖炭最容易犯的毛病） -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="900dp"
+                android:centerX="0.96"
+                android:centerY="0.86"
+                android:startColor="#0A6E8FA8"
+                android:endColor="#006E8FA8" />
+        </shape>
+    </item>
+
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="linear"
+                android:angle="270"
+                android:startColor="#00000000"
+                android:centerColor="#00000000"
+                android:endColor="#4D000000" />
+        </shape>
+    </item>
+</layer-list>

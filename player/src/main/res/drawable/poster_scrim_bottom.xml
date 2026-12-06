@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  海报底部渐隐遮罩。
+
+  没有它的时候，左下角那个「更新至24集」徽标是直接压在剧照上的：
+  遇到底部亮的剧照（雪景、白墙、天空）徽标就读不出来。
+  加一层从透明到 55% 黑的渐变，徽标有依托，海报也不会被切得生硬。
+  只在底部 45% 高度出现，不挡主体。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:startColor="#00000000"
+        android:centerColor="#2E000000"
+        android:endColor="#80000000" />
+    <corners
+        android:bottomLeftRadius="5dp"
+        android:bottomRightRadius="5dp"
+        android:topLeftRadius="0dp"
+        android:topRightRadius="0dp" />
+</shape>

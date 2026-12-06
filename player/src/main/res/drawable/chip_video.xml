@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  压在视频上的按钮（选集/换源、上一集、下一集、倍速）。
+
+  为什么和首页的 chip 不一样：首页背后是自己的渐变，浅玻璃足够；
+  播放页背后是任意一帧画面，可能是纯白的裤腿，也可能是黑场。
+  浅玻璃在白画面上会整块消失，所以这里用**深色玻璃**（黑 70% + 白描边），
+  焦点仍然是反白 —— 白底墨字在什么画面上都压得住。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/accent" />
+            <corners android:radius="@dimen/r_pill" />
+        </shape>
+    </item>
+
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/accent_press" />
+            <corners android:radius="@dimen/r_pill" />
+        </shape>
+    </item>
+
+    <item>
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="#C2120E1F" />
+                    <corners android:radius="@dimen/r_pill" />
+                    <stroke android:width="1dp" android:color="#59FFFFFF" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="rectangle">
+                    <gradient
+                        android:type="linear"
+                        android:angle="270"
+                        android:startColor="#26FFFFFF"
+                        android:centerColor="#05FFFFFF"
+                        android:endColor="#1A000000"
+                        android:centerY="0.4" />
+                    <corners android:radius="@dimen/r_pill" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+</selector>

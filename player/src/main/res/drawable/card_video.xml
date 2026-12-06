@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  压在视频上的大卡片：选集 / 换源面板。
+
+  首页的 card_bg 是浅玻璃（10% 白），直接搬到这里会出问题：
+  背后是任意一帧画面，一条白裤腿就能把整块面板糊成一片，字全散。
+  所以大卡片也要「深底 + 白边 + 顶部高光」：
+  黑 70% 保证文字对比度，剩下 30% 让画面隐约透出来——那点透光就是玻璃感的来源。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#B30E0A1C" />
+            <corners android:radius="@dimen/r_lg" />
+            <stroke android:width="1dp" android:color="#4DFFFFFF" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="linear"
+                android:angle="270"
+                android:startColor="@color/glass_top"
+                android:centerColor="@color/glass_mid"
+                android:endColor="@color/glass_bottom"
+                android:centerY="0.3" />
+            <corners android:radius="@dimen/r_lg" />
+        </shape>
+    </item>
+</layer-list>

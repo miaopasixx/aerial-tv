@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 浅面板上的开关胶囊文字：选中是品牌紫，平时墨色。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:color="@color/light_brand" />
+    <item android:state_selected="true" android:color="@color/light_brand" />
+    <item android:color="@color/light_label" />
+</selector>

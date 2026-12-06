@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  标准 2:3 竖版海报卡（货架与频道海报墙共用）。
+
+  三层结构，每层只干一件事：
+    1. posterFrame —— 负责「一整块内容」的形：圆角 + 焦点描边 + 3dp 内白边。
+       padding 是把描边和图片隔开，免得白边直接贴着剧照显脏。
+    2. poster（centerCrop）—— 负责图。圆角由 Poster.bind() 在代码里裁（半径 = 卡片圆角 - 3dp 内边距），
+       XML 的 clipToOutline 在 Android 9 上不生效，别再靠它。
+       统一 centerCrop 而不是 fitXY：fitXY 会把 2:3 以外的海报拉变形，
+       这是「一看就外行」的头号问题。宁可裁掉边缘，绝不拉伸。
+    3. scrim —— 只在底部 45% 出现，给徽标和标题垫底。
+
+  信息密度：右上角只留「多源」这一枚，而且是半透明白、没有底色块。
+  以前它是紫色胶囊，一屏十来颗，比海报还显眼。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clickable="true"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:focusable="true"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:id="@+id/posterFrame"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/card_h"
+        android:background="@drawable/poster_card_bg"
+        android:duplicateParentState="true"
+        android:padding="3dp">
+
+        <app.orchard.tv.player.RoundImageView
+            android:id="@+id/poster"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/poster_bg"
+            android:contentDescription="@string/card_poster"
+            android:scaleType="centerCrop" />
+
+        <!-- 底部渐隐：给左下角徽标垫底，避免压在亮剧照上读不出来 -->
+        <View
+            android:id="@+id/posterScrim"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:layout_gravity="bottom"
+            android:background="@drawable/poster_scrim_bottom"
+            android:visibility="gone" />
+
+        <!-- 右上角来源（如「3源」）：半透明白小字，没有底色块 -->
+        <TextView
+            android:id="@+id/badgeSource"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
+            android:layout_margin="8dp"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:shadowColor="#B3000000"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="3"
+            android:textColor="#CCFFFFFF"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <!-- 左下角更新状态 / 画质（如「更新至24集」/「4K」） -->
+        <TextView
+            android:id="@+id/badgeRemark"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|start"
+            android:layout_margin="8dp"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:maxWidth="124dp"
+            android:shadowColor="#B3000000"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="3"
+            android:textColor="#F2FFFFFF"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/posterTitle"
+        style="@style/TextCardTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="7dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/label"
+        android:textSize="15sp" />
+
+    <TextView
+        android:id="@+id/posterMeta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textColor="@color/label_mute"
+        android:textSize="13sp" />
+</LinearLayout>

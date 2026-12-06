@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 压在视频上的深色胶囊：片名行、提示行都用它，保证白字在亮画面上也读得清。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/scrim" />
+    <corners android:radius="@dimen/r_pill" />
+</shape>

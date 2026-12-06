@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  播放页。
+
+  播放画面整屏黑；上面那几样控件（片名、倍速、换集、提示）一律压在深色胶囊上，
+  控件走「压在视频上的深色玻璃」：黑 70% 底 + 白描边 + 顶部高光。
+  首页那套浅玻璃在这里会整块消失——背景是任意一帧画面，可能是纯白的衣服，
+  也可能是一片黑场，只有深底 + 白边 + 反白焦点才在任何画面上都读得清。
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/black"
+    android:clipChildren="false"
+    android:clipToPadding="false">
+
+    <androidx.media3.ui.PlayerView
+        android:id="@+id/player"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:resize_mode="fit"
+        app:show_buffering="when_playing"
+        app:surface_type="texture_view"
+        app:use_controller="true" />
+
+    <!-- 左上角：片名 · 第几集。播 3 秒自动淡出，不常占着屏幕。 -->
+    <TextView
+        android:id="@+id/overlay"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:layout_margin="32dp"
+        android:background="@drawable/scrim_pill"
+        android:paddingLeft="18dp"
+        android:paddingRight="18dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp"
+        android:textColor="@color/label"
+        android:textSize="18sp" />
+
+    <!-- 右上角：画面比例 + 倍速。 -->
+    <LinearLayout
+        android:id="@+id/topRightBar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_margin="32dp"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/aspect"
+            style="@style/TextChip"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/chip_h"
+            android:layout_marginRight="@dimen/gap_sm"
+            android:background="@drawable/chip_video"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingLeft="20dp"
+            android:paddingRight="20dp"
+            android:textColor="@color/chip_text" />
+
+        <TextView
+            android:id="@+id/speed"
+            style="@style/TextChip"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/chip_h"
+            android:background="@drawable/chip_video"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingLeft="22dp"
+            android:paddingRight="22dp"
+            android:textColor="@color/chip_text" />
+    </LinearLayout>
+
+    <!-- 换集按钮。**常驻**：控制条会自己出现又自己消失，如果按钮跟着它走，
+         用户按一下 OK（暂停）按钮就没了，再想换集还得再按一次把控制条叫出来。
+         放在控制条上方一点，两者不打架。 -->
+    <LinearLayout
+        android:id="@+id/epBar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginRight="24dp"
+        android:layout_marginBottom="100dp"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/introSkip"
+            style="@style/TextChip"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/chip_h"
+            android:layout_marginRight="@dimen/gap_sm"
+            android:background="@drawable/chip_video"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingLeft="20dp"
+            android:paddingRight="20dp"
+            android:textColor="@color/chip_text" />
+
+        <TextView
+            android:id="@+id/pick"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/chip_h"
+            android:background="@drawable/chip_video"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingLeft="24dp"
+            android:paddingRight="24dp"
+            style="@style/TextChip"
+            android:text="@string/player_pick"
+            android:textColor="@color/chip_text_accent" />
+
+        <TextView
+            android:id="@+id/prevEp"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/chip_h"
+            android:layout_marginLeft="@dimen/gap_sm"
+            android:background="@drawable/chip_video"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingLeft="26dp"
+            android:paddingRight="26dp"
+            style="@style/TextChip"
+            android:textColor="@color/chip_text"
+            android:text="@string/player_prev_ep" />
+
+        <TextView
+            android:id="@+id/nextEp"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/chip_h"
+            android:layout_marginLeft="@dimen/gap_sm"
+            android:background="@drawable/chip_video"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingLeft="26dp"
+            android:paddingRight="26dp"
+            style="@style/TextChip"
+            android:textColor="@color/chip_text"
+            android:text="@string/player_next_ep" />
+    </LinearLayout>
+
+    <!-- 左下角：常驻「剩余 04:21」。
+         换集按钮排在右下，左下这块原先是空的；一左一右刚好把底部填满。
+         按左右键时同一格临时变成「▶▶ 快进 10 秒 · 01:23 / 10:06」，停手 1.4 秒后变回剩余时间。 -->
+    <TextView
+        android:id="@+id/timePill"
+        android:layout_width="wrap_content"
+        android:layout_height="@dimen/chip_h"
+        android:layout_gravity="bottom|start"
+        android:layout_marginLeft="24dp"
+        android:layout_marginBottom="100dp"
+        android:background="@drawable/scrim_pill"
+        android:gravity="center"
+        android:paddingLeft="18dp"
+        android:paddingRight="18dp"
+        android:textColor="@color/label"
+        android:textSize="16sp" />
+
+    <!-- 换集/倍速的即时反馈。一句话，不跟控制条抢位置。 -->
+    <TextView
+        android:id="@+id/hint"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="150dp"
+        android:background="@drawable/scrim_pill"
+        android:paddingLeft="20dp"
+        android:paddingRight="20dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp"
+        android:textColor="@color/label"
+        android:textSize="18sp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/status"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@drawable/scrim_pill"
+        android:paddingLeft="22dp"
+        android:paddingRight="22dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp"
+        android:textColor="@color/label"
+        android:textSize="18sp"
+        android:visibility="gone" />
+
+    <!-- 角落轻提示：播中自动切换备用线路时使用，不打断画面中心观看。 -->
+    <TextView
+        android:id="@+id/cornerHint"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|start"
+        android:layout_marginLeft="24dp"
+        android:layout_marginBottom="100dp"
+        android:background="@drawable/scrim_pill"
+        android:paddingLeft="18dp"
+        android:paddingRight="18dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp"
+        android:textColor="@color/label"
+        android:textSize="16sp"
+        android:visibility="gone" />
+</FrameLayout>

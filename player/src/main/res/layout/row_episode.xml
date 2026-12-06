@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  一集一个方块。
+
+  焦点 = 蓝底反白（小方块就该这么写），选中（上次看到的那一集）= 淡蓝洗底 + 蓝边 + 蓝字。
+  名称允许折到两行：有的源给的是「第12集 高清中字」这种长名字，砍掉就认不出是哪一集了。
+  列数由集名长度决定，见 EpisodeAdapter。
+-->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginEnd="@dimen/gap_sm"
+    android:layout_marginBottom="@dimen/gap_sm"
+    android:background="@drawable/tile_bg"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center"
+    android:lineSpacingExtra="2dp"
+    android:maxLines="2"
+    android:minHeight="@dimen/tile_h"
+    android:paddingLeft="12dp"
+    android:paddingRight="12dp"
+    android:paddingTop="14dp"
+    android:paddingBottom="14dp"
+    style="@style/TextBody"
+    android:textColor="@color/tile_text" />

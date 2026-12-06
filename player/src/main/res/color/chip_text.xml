@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 胶囊上的字：焦点（白底）时翻墨色，「已选中」用品牌紫。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:color="@color/bg" />
+    <item android:state_selected="true" android:color="@color/brand" />
+    <item android:color="@color/label" />
+</selector>

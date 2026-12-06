@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  顶部导航最右侧的工具入口（设置）。
+
+  它和「精选/电影/电视剧…」不是一类东西：那些是内容频道，这个是一次性动作。
+  之前用 chip_bg（和频道同一套实心按钮）挂在右边，看起来就是第六个频道。
+  这里改成幽灵按钮：平时只有一圈淡描边、字色压暗；聚焦时才反白。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/accent" />
+            <corners android:radius="@dimen/r_pill" />
+        </shape>
+    </item>
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/accent_press" />
+            <corners android:radius="@dimen/r_pill" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+            <corners android:radius="@dimen/r_pill" />
+            <stroke android:width="1dp" android:color="@color/outline" />
+        </shape>
+    </item>
+</selector>

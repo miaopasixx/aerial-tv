@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Aerial Play</string>
+
+    <string name="search_hint">输入片名，例如：狂飙</string>
+    <string name="home_tip">按 OK 输入片名；手机同 Wi-Fi 可扫码输入</string>
+    <string name="search_idle">搜个片子，秒选最稳的直连源</string>
+    <string name="search_idle_miss">没找到「%1$s」</string>
+    <string name="search_idle_miss_tip">换个关键词，或点下面一个热门片名</string>
+    <string name="search_samples_title">热门片名 · 点一下直接搜</string>
+
+    <string-array name="search_samples">
+        <item>狂飙</item>
+        <item>繁花</item>
+        <item>庆余年</item>
+        <item>漫长的季节</item>
+        <item>流浪地球2</item>
+    </string-array>
+    <string name="search_idle_sources">%1$d 个源在线</string>
+    <string name="searching_count">已问 %1$d/%2$d 个源</string>
+    <string name="searching_found">已显示 %1$d 部 · 共 %2$d 条 · 已问 %3$d/%4$d 站</string>
+    <string name="found">%1$d 部片 · %2$d 个源有它</string>
+    <string name="found_none">没有源能搜到这部片</string>
+    <string name="card_sources">%1$d 个源 · 最多 %2$d 集</string>
+    <string name="card_eps">%1$d 集</string>
+    <string name="card_poster">海报</string>
+    <string name="card_watch">看到第 %1$d 集</string>
+
+    <string name="home_resume_hint">按 OK 接着看 · 长按忘掉这条</string>
+    <string name="home_resume_line">%1$s · 看到 %2$s · %3$s</string>
+    <string name="home_resume_forget">已忘掉这条「接着看」</string>
+    <string name="search_history">搜过的（长按可删）</string>
+    <string name="input_close">关闭</string>
+    <string name="search_clear">清空历史</string>
+    <string name="search_clear_all">清空全部历史</string>
+    <string name="search_clear_confirm">再按一次清空</string>
+    <string name="history_removed">已删除「%1$s」</string>
+
+    <string name="detail_back">← 返回</string>
+    <string name="detail_play_now">▶ 立即播放</string>
+    <string name="detail_sources">%1$d 个源</string>
+    <string name="detail_sources_title">选择播放源 · %1$d 个</string>
+    <string name="detail_sources_hidden">另有 %1$d 个源没有可播的 m3u8 剧集，已隐藏</string>
+    <string name="detail_eps_from">共 %1$d 集 · 来自 %2$s</string>
+    <string name="detail_synopsis_none">这个源没有简介</string>
+    <string name="detail_stars">主演</string>
+    <string name="detail_director">导演</string>
+    <string name="detail_source_hint">● 稳  ● 可用  ● 较慢   ·  长按锁源</string>
+    <string name="verdict_good">稳</string>
+    <string name="verdict_ok">可用</string>
+    <string name="verdict_slow">较慢</string>
+    <string name="detail_hint_lock">长按锁源</string>
+    <string name="detail_resume">▶ 接着看第 %1$d 集 · %2$s</string>
+    <string name="detail_resume_start">▶ 从第 %1$d 集开头播</string>
+    <string name="detail_retest">重测本页源</string>
+    <string name="detail_retesting">已重新开始极速优选</string>
+    <string name="detail_lock_on">锁定此源</string>
+    <string name="detail_lock_active">✓ 已锁定此源</string>
+    <string name="detail_locked_notice">已锁定「%1$s」，播中不再自动换源</string>
+    <string name="detail_unlocked_notice">已取消锁源，恢复智能优选与播中无感切线</string>
+    <string name="detail_prefer_racing">优选：%1$s · 测速中…</string>
+    <string name="detail_prefer_ready">优选：%1$s · %2$s · 共 %3$d 源</string>
+    <string name="detail_prefer_locked">已锁定：%1$s · %2$s</string>
+    <string name="detail_prefer_locked_plain">已锁定：%1$s · 共 %2$d 源</string>
+    <string name="detail_prefer_default">优选：%1$s · 共 %2$d 源</string>
+
+    <string name="eps_checking">正在初筛「%1$s」</string>
+    <string name="eps_none_playable">这个源里没有能直连的地址</string>
+    <string name="eps_not_direct_hint">这个源只给「解析接口」地址，播放器接不了。按「↑」回上面换一家，或点「排序：按速度」挑能直连的源。</string>
+    <string name="eps_not_direct">这个源要解析，播不了，换一家</string>
+    <string name="eps_pick_first">选一集开始看</string>
+    <string name="verdict_green">不会卡</string>
+    <string name="verdict_amber">余量薄</string>
+    <string name="verdict_red">会卡</string>
+    <string name="verdict_unknown">待验</string>
+    <string name="verdict_testing">测速中</string>
+    <string name="verdict_parsing">需解析</string>
+    <string name="row_meta">%1$d 集</string>
+    <string name="row_not_m3u8">需解析，播不了</string>
+    <string name="row_current">当前</string>
+    <string name="row_locked">已锁</string>
+
+    <string name="sort_smart">排序：智能优选</string>
+    <string name="sort_episodes">排序：按集数</string>
+    <string name="sort_speed">排序：按速度</string>
+
+    <string name="player_loading">正在取这一集…</string>
+    <string name="player_failed">这一集取不到，按「↑」打开「选集 / 换源」换一家</string>
+    <string name="player_failed_locked">已锁定当前源且取片失败，按「↑」打开「选集 / 换源」换源</string>
+    <string name="player_retry">这一集没接上，重试 %1$d/2…</string>
+    <string name="player_auto_source">已自动切换至更稳线路：%1$s</string>
+    <string name="player_finding_source">这个源取不到，正在找别家…</string>
+    <string name="player_ended">这一集播完了</string>
+    <string name="player_next">下一集</string>
+    <string name="player_from_last">从上次的位置接着播</string>
+    <string name="player_speed">倍速 %1$sx</string>
+    <string name="player_speed_reset">回到 1.0x</string>
+    <string name="player_paused">已暂停 · 按 OK 继续</string>
+    <string name="player_seek_where">%1$s / %2$s</string>
+    <string name="player_seek_ahead">▶▶ 快进 %1$d 秒 · %2$s / %3$s</string>
+    <string name="player_seek_back">◀◀ 快退 %1$d 秒 · %2$s / %3$s</string>
+    <string name="player_seek_at">当前 %1$s</string>
+    <string name="player_remaining">剩余 %1$s</string>
+    <string name="player_total">共 %1$s</string>
+    <string name="player_loading_next">正在加载下一集…</string>
+    <string name="player_buffer_slow">当前线路较慢，可按「↑」打开「选集 / 换源」切换</string>
+    <string name="player_ep_of">第 %1$d/%2$d 集</string>
+    <string name="player_switch">切集</string>
+    <string name="player_first_ep">已经是第一集了</string>
+    <string name="player_last_ep">已经是最后一集了</string>
+    <string name="player_prev_ep">上一集</string>
+    <string name="player_next_ep">下一集</string>
+
+    <!-- 播放页的选集/换源面板 -->
+    <string name="panel_episodes">%1$s · 选集</string>
+    <string name="panel_hint">OK 播放 · 返回 关闭</string>
+    <string name="panel_sources">换源（%1$d 个，已标健康度）</string>
+    <string name="panel_eps_from">共 %1$d 集 · 来自 %2$s</string>
+    <string name="panel_tag_preferred">当前优选</string>
+    <string name="panel_tag_locked">已锁定</string>
+    <string name="panel_lock_on">✓ 已锁定当前源</string>
+    <string name="panel_lock_off">锁定此源</string>
+    <string name="player_pick">选集 / 换源</string>
+
+    <!-- 首页的「最近在看」和「追剧」 -->
+    <string name="home_recent">最近在看</string>
+    <string name="home_favorites">我的追剧</string>
+    <string name="home_card_ep">看到 %1$s</string>
+    <string name="home_card_recent_meta">看到 %1$s · %2$s</string>
+    <string name="home_card_fav_meta">追剧中</string>
+    <string name="home_fav_add">＋ 追剧</string>
+    <string name="home_fav_added">✓ 已追剧</string>
+    <string name="home_fav_on">已加入追剧</string>
+    <string name="home_fav_off">已取消追剧</string>
+    <string name="home_fav_searching">正在按片名重新找源：%1$s</string>
+    <string name="home_fav_failed">没找到「%1$s」的源，可能下架了</string>
+    <string name="home_forget_recent">已移出最近在看</string>
+    <!-- 手机输入：电视上的输入法只有英文，用手机现成的中文输入法打片名 -->
+    <string name="phone_input_hint">手机在同一 Wi-Fi 下打开 %1$s ，用手机输入法打片名，电视会直接搜</string>
+    <string name="import_config">导入配置</string>
+    <string name="nav_settings">⚙ 设置</string>
+
+    <!-- 第二阶段：顶部导航、精选 Hero 与海报墙 -->
+    <string name="nav_featured">精选</string>
+    <string name="nav_movie">电影</string>
+    <string name="nav_series">电视剧</string>
+    <string name="nav_anime">动漫</string>
+    <string name="nav_variety">综艺</string>
+    <string name="nav_search">搜索</string>
+
+    <string name="hero_badge_resume">近期续播</string>
+    <string name="hero_badge_consensus">全网热播 · %1$d 站共识</string>
+    <string name="hero_badge_hot">精选推荐</string>
+    <string name="hero_play_now">▶ 立即播放</string>
+    <string name="hero_continue_ep">▶ 继续第 %1$d 集 · %2$s</string>
+    <string name="hero_continue_ep_start">▶ 从第 %1$d 集开头播</string>
+    <string name="hero_detail_sources">详情与选源</string>
+    <string name="hero_prev">‹</string>
+    <string name="hero_next">›</string>
+    <string name="hero_default_synopsis">多站健康池优选直连片源，点击即可快速起播。</string>
+
+    <string name="shelf_hot">近期热播</string>
+    <string name="shelf_movies">精选电影</string>
+    <string name="shelf_series">热播剧集</string>
+    <string name="shelf_anime">热门动漫</string>
+    <string name="shelf_variety">下饭综艺</string>
+    <string name="poster_multi_sources">%1$d源</string>
+
+    <string name="pool_status_cache">缓存秒开 · 后台刷新中</string>
+    <string name="pool_status_live">健康池在线 %1$d 站 · 聚合 %2$d 部热片</string>
+    <string name="pool_status_loading">正在从健康站点聚合片库…</string>
+    <string name="pool_status_empty">当前站点暂无可展示内容，可尝试切换分类或导入新配置</string>
+    <string name="channel_loading_more">正在加载更多影片…</string>
+    <string name="channel_no_more">已显示全部 %1$d 部</string>
+    <string name="channel_count">共 %1$d 部 · %2$d 站在线</string>
+    <string name="sort_consensus">排序：综合热度</string>
+    <string name="sort_latest">排序：最新更新</string>
+    <string name="area_prefix">地区：%1$s</string>
+
+    <string name="search_pinyin_btn">拼音键盘</string>
+    <string name="search_phone_btn">手机输入</string>
+    <string name="search_stop_btn">停止</string>
+    <string name="search_stopped">已停止搜索（已问 %1$d/%2$d 站 · 找到 %3$d 部）</string>
+    <string name="net_offline">当前电视未连接网络，请检查 Wi-Fi 或网线</string>
+    <string name="retry_load">重新加载</string>
+    <string name="open_settings_action">设置片源</string>
+    <string name="open_search_action">去搜索</string>
+    <string name="import_restored">已恢复内置站点，正在刷新片库</string>
+    <string name="phone_qr_caption">手机同一 Wi-Fi 扫码直接输片名</string>
+    <string name="phone_qr_title">手机输入片名</string>
+    <string name="phone_qr_tip">手机连同一个 Wi-Fi，扫码或输入下面的地址，用自己的输入法打片名，电视会立刻搜</string>
+    <string name="phone_qr_close">按返回关闭</string>
+    <string name="phone_qr_desc">手机扫码输入二维码</string>
+
+    <string name="player_aspect_label">画面：%1$s</string>
+    <string name="player_aspect_fit">适应</string>
+    <string name="player_aspect_fill">铺满</string>
+    <string name="player_aspect_stretch">拉伸</string>
+    <string name="player_intro_set">跳过片头 %1$s</string>
+    <string name="player_intro_off">记片头</string>
+    <string name="player_intro_saved">已记住本剧片头 %1$s，下集自动跳过</string>
+    <string name="player_intro_cleared">已关闭自动跳过片头</string>
+    <string name="player_intro_skipped">已跳过片头 %1$s</string>
+    <string name="player_next_countdown">即将连播：%1$s（按返回取消）</string>
+    <string name="player_next_cancelled">已取消自动连播</string>
+
+    <string name="import_panel_title">设置与片源</string>
+    <string name="import_panel_desc">管理播中自动优选、清理缓存，或粘贴 TVBox 配置仓地址切换片源。</string>
+    <string name="settings_section_pref">播放与缓存</string>
+    <string name="diag_posters_ok">海报加载正常 · 没有失败的图床</string>
+    <string name="diag_posters_fail">海报加载失败：%1$s</string>
+    <string name="settings_auto_switch_label">播中自动切线</string>
+    <string name="settings_switch_on">开</string>
+    <string name="settings_switch_off">关</string>
+    <string name="settings_auto_switch_on">播中自动切线：开启</string>
+    <string name="settings_auto_switch_off">播中自动切线：关闭</string>
+    <string name="settings_clear_cache">清片库与测速缓存</string>
+    <string name="settings_cache_cleared">已清空片库缓存与站点测速记录，正在刷新</string>
+    <string name="settings_section_repo">配置仓管理</string>
+    <string name="import_reset_builtin">恢复内置</string>
+    <string name="import_cancel">关闭</string>
+    <string name="import_submit">导入</string>
+    <string name="import_repos_header">已导入配置仓（%1$d）</string>
+    <string name="import_using_builtin">当前使用内置默认片源（未导入外部仓）</string>
+    <string name="import_remove_repo">删除</string>
+    <string name="import_removed_repo">已移除「%1$s」，当前可用 %2$d 站</string>
+    <string name="import_remove_confirm">再按一次删除</string>
+    <string name="import_reset_confirm">再按一次恢复</string>
+    <string name="import_reset_done">已恢复内置默认片源（%1$d 站）</string>
+    <string name="import_empty_hint">请先粘贴 http 开头的仓地址</string>
+    <string name="import_reading">正在下载并校验配置…</string>
+    <string name="channel_loading_page">正在加载第 %1$d 页影片…</string>
+    <string name="search_idle_action_hint">选择下方输入方式，或按 OK 拼片名</string>
+</resources>

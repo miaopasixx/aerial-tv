@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!--
+      左实右暗渐变，把右侧剧照压成「背景氛围」而不是「第二主角」。
+
+      试过让剧照铺满整张卡：竖版海报被裁成 5.4:1 的横条，只剩中间一条，
+      放大后既糊又抢视线，标题反而看不清。所以还是给剧照留一块竖版位置，
+      靠这层渐变把它的右端压到 35% 黑 —— 边界因此不再是一条硬竖线。
+    -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="linear"
+                android:angle="0"
+                android:startColor="#FF141210"
+                android:centerColor="#E6141210"
+                android:endColor="#59141210"
+                android:centerX="0.30" />
+            <corners android:radius="@dimen/r_lg" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="linear"
+                android:angle="270"
+                android:startColor="#00000000"
+                android:centerColor="#00000000"
+                android:endColor="#7A0A0807"
+                android:centerY="0.60" />
+            <corners android:radius="@dimen/r_lg" />
+        </shape>
+    </item>
+</layer-list>

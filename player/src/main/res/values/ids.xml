@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="notice_token" type="id" />
+    <!-- 记录图片当前圆角半径的 tag key，避免重复设置 outline -->
+    <item name="tag_round_radius" type="id" />
+    <!-- 货架/最近在看/我的追剧卡片上记录的条目 key，返回首页时据此找回原来那张卡 -->
+    <item name="tag_card_key" type="id" />
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 小方块上的字：焦点（白底）时翻墨色；「上次看到的那一集」用品牌紫。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:color="@color/bg" />
+    <item android:state_selected="true" android:color="@color/brand" />
+    <item android:color="@color/label" />
+</selector>

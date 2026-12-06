@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  一个播放源，做成卡片放在三列网格里。
+
+  上一版是整行宽的条：一屏只装得下 5 条，每条 1400px 都是空的，看着像设置列表。
+  现在是卡片：片名 + 集数 + 验速结论挤在一块 270dp 宽的块里，一屏能看完所有源。
+
+  焦点语汇沿用大卡片的写法：底色变亮 + 蓝边（card_bg）；「当前」两个字标这一家正在用。
+  不做缩放：卡片贴着页面留白，放大后会被 ScrollView 的 padding 裁掉一条边。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/source_card_light"
+    android:clickable="true"
+    android:focusable="true"
+    android:orientation="horizontal">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingLeft="16dp"
+        android:paddingRight="16dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="14dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/site"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                style="@style/TextCardTitleDark" />
+
+            <!-- 「当前」：这部片这次用哪家看。卡片窄，只放两个字，靠蓝字认。 -->
+            <TextView
+                android:id="@+id/current"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="@dimen/gap_sm"
+                android:text="@string/row_current"
+                android:textColor="@color/light_brand"
+                android:visibility="gone"
+                style="@style/TextCaption" />
+
+            <TextView
+                android:id="@+id/badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="@dimen/gap_sm"
+                android:background="@drawable/badge_bg"
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                style="@style/TextBadge" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/meta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                style="@style/TextMetaDark" />
+
+            <!-- 验速结论：小字跟在集数后面，颜色跟着结论走。不做成白胶囊——它不是按钮。 -->
+            <TextView
+                android:id="@+id/check"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="@dimen/gap_sm"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:gravity="end"
+                android:maxLines="1"
+                style="@style/TextMetaDark"
+                android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

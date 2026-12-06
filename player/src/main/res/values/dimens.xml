@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  一套尺寸记号，所有界面都从这里取数，不再各处手写 dp。
+
+  **间距一律 8dp 栅格**。以前是 4 网格，4/8/12/20/28 混着来，
+  肉眼看不出错，但整屏的东西就是「不是一起做的」—— 差几 dp 的间距
+  就是廉价感的主要来源之一。现在只留 8 / 16 / 24 / 32 四档，
+  4dp 只给「贴在一起的两个东西」用（图标和它的文字）。
+
+  画布 960×540dp（MainActivity 统一缩放），所以这里的数字都是「屏幕上多宽」。
+
+  海报卡 140dp 宽 / 210dp 高（2:3）：
+  864dp 可用宽度里露出 5 张半 —— 第五张完整、第六张露半张，
+  「半张卡」是告诉用户「右边还有」的唯一不靠箭头也读得懂的说法。
+-->
+<resources>
+    <!-- 圆角：别在 drawable 里另写死 dp，要改就改这几行。 -->
+    <dimen name="r_sm">4dp</dimen>
+    <dimen name="r_md">8dp</dimen>
+    <dimen name="r_lg">12dp</dimen>
+    <dimen name="r_pill">8dp</dimen>
+
+    <!-- 间距（8dp 栅格） -->
+    <dimen name="gap_xs">4dp</dimen>
+    <dimen name="gap_sm">8dp</dimen>
+    <dimen name="gap_md">16dp</dimen>
+    <dimen name="gap_lg">24dp</dimen>
+    <dimen name="gap_xl">32dp</dimen>
+
+    <!-- 页面边距 -->
+    <dimen name="page_h">48dp</dimen>
+    <dimen name="page_v">32dp</dimen>
+
+    <!-- 常用高度 -->
+    <dimen name="field_h">56dp</dimen>
+    <dimen name="tile_h">64dp</dimen>
+    <!-- 48dp：遥控器按的是「方向键 + OK」，但手指/遥控器指向性差，44 偏窄 -->
+    <dimen name="chip_h">48dp</dimen>
+
+    <!-- 顶部页签统一宽度 -->
+    <dimen name="nav_tab_w">72dp</dimen>
+
+    <!-- 海报卡尺寸（货架与频道墙共用） -->
+    <dimen name="card_w">140dp</dimen>
+    <dimen name="card_h">210dp</dimen>
+    <dimen name="card_gap">12dp</dimen>
+
+    <!-- 海报/内容卡圆角 -->
+    <dimen name="r_card">8dp</dimen>
+
+    <!-- 描边 -->
+    <dimen name="stroke_thin">1dp</dimen>
+    <dimen name="stroke_focus">2dp</dimen>
+    <dimen name="stroke_bar">4dp</dimen>
+
+    <!--
+      焦点溢出槽（focus gutter）。
+
+      电视上「选中」靠整体放大，放大后的边缘会比原尺寸越出容器 4–9px。
+      滚动容器默认裁到自己边界，于是第一张卡左边的描边被切平 —— 这是最常见的
+      「UI 边界」问题。横向滚动条用 FocusRowScrollView（裁切区左右各放宽这么多），
+      纵向滚动交给 VerticalClipFrameLayout（只裁上下，横向放开）。
+    -->
+    <dimen name="focus_gutter">5dp</dimen>
+</resources>

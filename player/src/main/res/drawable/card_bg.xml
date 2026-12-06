@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  大卡片（搜索结果、「最近在看」、「我的追剧」）的底。
+
+  玻璃三件套：半透面 + 白描边 + 一道从上到下的光泽（顶亮、中透、底暗）。
+  Android 的 <shape> 只有一个 stroke 颜色，做不到"上边白下边黑"，
+  所以用 layer-list 再叠一层竖向渐变来补这口气 —— 这也是全网页的
+  inset 0 1px 0 rgba(255,255,255,.7) / inset 0 -1px 0 rgba(0,0,0,.15)。
+
+  焦点：**大块 = 抬起来**（面更亮 + 2dp 纯白边），整张卡仍然是玻璃，
+  不给大卡反白 —— 1080p 下一张大白卡在暗客厅里太刺眼。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item android:state_focused="true">
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/surface_focus" />
+                    <corners android:radius="@dimen/r_lg" />
+                    <stroke android:width="2dp" android:color="@color/accent" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="rectangle">
+                    <gradient
+                        android:type="linear"
+                        android:angle="270"
+                        android:startColor="@color/glass_top"
+                        android:centerColor="@color/glass_mid"
+                        android:endColor="@color/glass_bottom"
+                        android:centerY="0.35" />
+                    <corners android:radius="@dimen/r_lg" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+
+    <item android:state_pressed="true">
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/surface_hover" />
+                    <corners android:radius="@dimen/r_lg" />
+                    <stroke android:width="1.5dp" android:color="@color/accent_press" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="rectangle">
+                    <gradient
+                        android:type="linear"
+                        android:angle="270"
+                        android:startColor="@color/glass_top"
+                        android:centerColor="@color/glass_mid"
+                        android:endColor="@color/glass_bottom"
+                        android:centerY="0.35" />
+                    <corners android:radius="@dimen/r_lg" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+
+    <item>
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/surface" />
+                    <corners android:radius="@dimen/r_lg" />
+                    <stroke android:width="1dp" android:color="@color/outline" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="rectangle">
+                    <gradient
+                        android:type="linear"
+                        android:angle="270"
+                        android:startColor="@color/glass_top"
+                        android:centerColor="@color/glass_mid"
+                        android:endColor="@color/glass_bottom"
+                        android:centerY="0.35" />
+                    <corners android:radius="@dimen/r_lg" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+</selector>
