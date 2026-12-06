@@ -2,6 +2,8 @@ package app.orchard.tv.player
 
 import android.app.Dialog
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
@@ -10,7 +12,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import app.orchard.tv.system.CatalogPool
 import app.orchard.tv.system.ConfigStore
@@ -48,6 +49,7 @@ class ImportPanel(
     private var confirmDeleteId: String? = null
     private val siteSection: LinearLayout
     private val siteList: LinearLayout
+    private val autoPickBtn: TextView
     private val backBtn: TextView
 
     init {
@@ -195,6 +197,10 @@ class ImportPanel(
 
         // 区块三：站点管理（用户手动增减：展示只用启用的 3~6 个，搜索用全部 29 个）
         column.addView(sectionLabel(context.getString(R.string.settings_section_sites)))
+        autoPickBtn = button(context.getString(R.string.site_autopick), accent = true) { autoPickFastestSites() }.apply {
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+        }
+        column.addView(autoPickBtn)
         siteSection = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
         }
@@ -233,7 +239,7 @@ class ImportPanel(
         repoSection.addView(repoList)
         column.addView(repoSection)
 
-        val scroll = ScrollView(context).apply { isFillViewport = true }
+        val scroll = FocusScrollView(context).apply { isFillViewport = true }
         scroll.addView(column)
         setContentView(scroll)
         window?.setBackgroundDrawableResource(android.R.color.transparent)
@@ -433,14 +439,24 @@ class ImportPanel(
         }
         for (site in all) {
             val on = site.key in enabledKeys
+            val speed = runCatching { SiteHealthStore.summary(context, site.key) }.getOrNull()
+            val speedLabel = when {
+                speed == null -> ""
+                speed.avgKbps >= 500 -> " · 快"
+                speed.avgKbps >= 100 -> " · 中"
+                else -> " · 慢"
+            }
             siteList.addView(TextView(context).apply {
-                text = (if (on) "● " else "○ ") + site.name
+                text = (if (on) "● " else "○ ") + site.name + speedLabel
                 setTextColor(context.getColor(if (on) R.color.light_green else R.color.light_label_mute))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setPadding(dp(10), dp(8), dp(10), dp(8))
                 isClickable = true
                 isFocusable = true
+                setOnFocusChangeListener { v, has ->
+                    (v as TextView).setTextColor(context.getColor(if (has) R.color.light_green else R.color.light_label_mute))
+                }
                 setOnClickListener {
                     val keys = if (on) enabledKeys - setOf(site.key) else enabledKeys + setOf(site.key)
                     SourceCatalog.setEnabledSites(
@@ -453,6 +469,49 @@ class ImportPanel(
             })
         }
     }
+
+    /**
+     * 按实测速度自动选默认启用站（后台并行探全部站，各 2.5s 超时）。
+     * 探完写回 enabled-sites，首页内容自动刷新。
+     */
+    private fun autoPickFastestSites() {
+            val all = runCatching { SourceCatalog.allSites(context) }.getOrDefault(emptyList())
+            if (all.isEmpty()) return
+            val latch = java.util.concurrent.CountDownLatch(all.size)
+            val results = java.util.concurrent.ConcurrentHashMap<String, Long>()
+            for (site in all) {
+                Thread {
+                    val url = site.api + if (site.api.contains("?")) "&" else "?" +
+                        "ac=detail&wd=probe&pg=1"
+                    val start = System.currentTimeMillis()
+                    val ok = runCatching {
+                        val conn = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+                            connectTimeout = 2500
+                            readTimeout = 2500
+                            instanceFollowRedirects = true
+                            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 9; TV) Aerial/1.93")
+                        }
+                        conn.inputStream.bufferedReader().use { it.readText() }
+                    }.isSuccess
+                    val ms = System.currentTimeMillis() - start
+                    if (ok) results[site.key] = ms
+                    else results[site.key] = -1L
+                    SiteHealthStore.recordProbe(context, site.key, ok, ttfbMs = ms.toInt())
+                    latch.countDown()
+                }.start()
+            }
+            Thread {
+                latch.await()
+                val top = results.entries.sortedBy { it.value }.take(5).map { it.key }
+                Handler(Looper.getMainLooper()).post {
+                    if (top.isNotEmpty()) {
+                        SourceCatalog.setEnabledSites(context, top)
+                        renderSites()
+                        onReposChanged(context.getString(R.string.site_autopicked, top.size))
+                    }
+                }
+            }.start()
+        }
 
     private fun resetToBundled() {
         if (!confirmResetArmed) {
