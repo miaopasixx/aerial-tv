@@ -212,10 +212,10 @@ class ImportPanel(
             isFillViewport = true
         }
         scroll.addView(column)
-        // 根容器背景：渐变（跟首页一致），不碰窗口背景（Dialog 窗口背景会盖内容）。
+        // 不设背景：主题窗口背景（PlayTheme 的 bg_gradient）透出来，
+        // 跟首页一致——不叠第二层。
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            background = context.getDrawable(R.drawable.bg_gradient)
         }
         root.addView(scroll)
         setContentView(root)
