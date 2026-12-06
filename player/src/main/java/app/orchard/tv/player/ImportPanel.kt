@@ -212,14 +212,13 @@ class ImportPanel(
             isFillViewport = true
         }
         scroll.addView(column)
-        // 根容器实色底：Dialog 窗口背景改不掉，用 contentView 根包一层。
+        // 根容器背景：渐变（跟首页一致），不碰窗口背景（Dialog 窗口背景会盖内容）。
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
+            background = context.getDrawable(R.drawable.bg_gradient)
         }
         root.addView(scroll)
         setContentView(root)
-        // setContentView 后重设窗口背景：Dialog 的 setContentView 会清掉主题窗口背景。
-        window?.setBackgroundDrawableResource(R.drawable.bg_gradient)
         window?.setSoftInputMode(
             android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
                 android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN,
@@ -321,7 +320,6 @@ class ImportPanel(
         )
         window?.setGravity(Gravity.TOP or Gravity.LEFT)
         window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-        window?.setBackgroundDrawableResource(R.drawable.bg_gradient)
         refreshDiagnostics()
         backBtn.post { backBtn.requestFocus() }
     }
