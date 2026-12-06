@@ -46,6 +46,8 @@ class ImportPanel(
     private val repoDeleteButtons = ArrayList<TextView>()
     private var confirmResetArmed = false
     private var confirmDeleteId: String? = null
+    private val siteSection: LinearLayout
+    private val siteList: LinearLayout
 
     init {
         val column = LinearLayout(context).apply {
@@ -171,6 +173,18 @@ class ImportPanel(
         row.addView(cancelBtn, LinearLayout.LayoutParams(dp(104), dp(44)).apply { marginEnd = dp(10) })
         row.addView(okBtn, LinearLayout.LayoutParams(dp(116), dp(44)))
         column.addView(row)
+
+        // 区块三：站点管理（用户手动增减：展示只用启用的 3~6 个，搜索用全部 29 个）
+        column.addView(sectionLabel(context.getString(R.string.settings_section_sites)))
+        siteSection = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        siteList = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        siteSection.addView(siteList)
+        column.addView(siteSection)
+        renderSites()
 
         // 海报失败诊断 + 版本：用户看到占位字时，这里要能回答「到底卡在哪一步」。
         diagLine = TextView(context).apply {
@@ -375,6 +389,47 @@ class ImportPanel(
         renderRepos()
         (repoDeleteButtons.firstOrNull() ?: okBtn).requestFocus()
         onReposChanged(msg)
+    }
+
+    /**
+     * 站点管理：列出全部 29 个站，OK/点击切换启用状态。
+     * 启用的（3~6 个）用于展示/聚合；搜索始终用全部。
+     */
+    private fun renderSites() {
+        siteList.removeAllViews()
+        val all = runCatching { SourceCatalog.allSites(context) }.getOrDefault(emptyList())
+        val enabled = runCatching { SourceCatalog.enabledSites(context) }.getOrDefault(emptyList())
+        val enabledKeys = enabled.map { it.key }.toSet()
+        if (all.isEmpty()) {
+            siteList.addView(TextView(context).apply {
+                text = context.getString(R.string.site_list_empty)
+                setTextColor(context.getColor(R.color.light_label_mute))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                setPadding(0, dp(6), 0, dp(6))
+        })
+        return
+        }
+        for (site in all) {
+            val on = site.key in enabledKeys
+            siteList.addView(TextView(context).apply {
+                text = (if (on) "● " else "○ ") + site.name
+                setTextColor(context.getColor(if (on) R.color.light_green else R.color.light_label_mute))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setPadding(dp(10), dp(8), dp(10), dp(8))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    val keys = if (on) enabledKeys - setOf(site.key) else enabledKeys + setOf(site.key)
+                    SourceCatalog.setEnabledSites(
+                        context,
+                        all.filter { it.key in keys }.map { it.key },
+                    )
+                    renderSites()
+                    onReposChanged(context.getString(R.string.site_toggled, site.name))
+                }
+            })
+        }
     }
 
     private fun resetToBundled() {

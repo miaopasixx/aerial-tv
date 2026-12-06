@@ -109,6 +109,23 @@ object ConfigStore {
 
     // ------------------------------------------------------------------ 序列化
 
+    /** 用户手动添加的启用站点 key 列表；文件不存在返回 null（首次启动）。 */
+    fun enabledSiteKeys(context: Context): List<String>? {
+        val file = File(dir(context), "enabled-sites.json")
+        if (!file.exists()) return null
+        return runCatching {
+            val arr = JSONArray(file.readText())
+            (0 until arr.length()).mapNotNull { arr.getString(it) }
+        }.getOrNull()
+    }
+
+    fun setEnabledSiteKeys(context: Context, keys: List<String>) {
+        val file = File(dir(context), "enabled-sites.json")
+        val arr = JSONArray()
+        for (k in keys) arr.put(k)
+        runCatching { file.writeText(JSONObject().put("keys", arr).toString()) }
+    }
+
     private fun encode(repo: TvBoxConfig.Repo): String {
         val sites = JSONArray()
         for (s in repo.sites) {

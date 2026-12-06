@@ -16,13 +16,17 @@ object SourceCatalog {
     private const val TAG = "SourceCatalog"
     private const val FILE = "tvbox-merged.json"
     private const val BUNDLED = "sites.json"
+    private const val DEFAULT_ENABLED = 5
 
     data class Site(val key: String, val name: String, val api: String)
 
     @Volatile private var cached: List<Site>? = null
     @Volatile private var cachedAt = 0L
 
-    fun sites(context: Context): List<Site> {
+    fun sites(context: Context): List<Site> = allSites(context)
+
+    /** 全部站点（29 个）：搜索用——搜全量，宁可慢一点要全。 */
+    fun allSites(context: Context): List<Site> {
         val now = System.currentTimeMillis()
         cached?.let { if (now - cachedAt < 60_000L) return it }
         val imported = runCatching { ConfigStore.sites(context) }
@@ -32,6 +36,29 @@ object SourceCatalog {
         cached = list
         cachedAt = now
         return list
+    }
+
+    /**
+     * 用户手动添加的启用站点（展示/聚合只用这些，3~6 个快而全的）。
+     * 存在 prefs，首次启动默认启用内置清单的前 5 个（有名的快站），
+     * 用户在设置里增减。
+     */
+    fun enabledSites(context: Context): List<Site> {
+        val all = allSites(context)
+        val keys = runCatching { ConfigStore.enabledSiteKeys(context) }.getOrDefault(null)
+        val picked = if (keys.isNullOrEmpty()) {
+            // 首次：默认前 5 个（内置清单顺序，稳定）
+            all.take(DEFAULT_ENABLED)
+        } else {
+            all.filter { it.key in keys }
+        }
+        // 启用列表里的站被内置清单更新没了（key 没了）：保底前 5 个，别空。
+        return picked.ifEmpty { all.take(DEFAULT_ENABLED) }
+    }
+
+    fun setEnabledSites(context: Context, keys: List<String>) {
+        runCatching { ConfigStore.setEnabledSiteKeys(context, keys) }
+        invalidate()
     }
 
     /** 导入配置后要立刻生效，不能等缓存过期。 */

@@ -488,7 +488,7 @@ object CatalogPool {
             }
         }
 
-        val sites = sitesOverride ?: context?.let { SourceCatalog.sites(it) }.orEmpty()
+        val sites = sitesOverride ?: context?.let { SourceCatalog.enabledSites(it) }.orEmpty()
         if (sites.isEmpty()) {
             return cached ?: FeaturedFeed(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), fromCache = false, activeSites = 0, failedSites = 0, updatedAtMs = nowMs)
         }
@@ -658,7 +658,7 @@ object CatalogPool {
             }
         }
 
-        val sites = sitesOverride ?: context?.let { SourceCatalog.sites(it) }.orEmpty()
+        val sites = sitesOverride ?: context?.let { SourceCatalog.enabledSites(it) }.orEmpty()
         if (sites.isEmpty()) {
             return cached ?: ChannelFeed(channel, subGenre, area, sort, page, emptyList(), fromCache = false, activeSites = 0, failedSites = 0, hasMore = false, updatedAtMs = nowMs)
         }

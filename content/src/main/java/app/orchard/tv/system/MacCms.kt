@@ -267,7 +267,7 @@ object MacCms {
         onHits: (List<Hit>) -> Unit = {},
     ): List<Hit> {
         if (word.isBlank()) return emptyList()
-        val sites = SourceCatalog.sites(context)
+        val sites = SourceCatalog.allSites(context)
         if (sites.isEmpty()) return emptyList()
         val done = java.util.concurrent.atomic.AtomicInteger(0)
         val all = java.util.Collections.synchronizedList(ArrayList<Hit>())

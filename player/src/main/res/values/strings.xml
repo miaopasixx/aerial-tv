@@ -219,6 +219,9 @@
     <string name="settings_clear_cache">清片库与测速缓存</string>
     <string name="settings_cache_cleared">已清空片库缓存与站点测速记录，正在刷新</string>
     <string name="settings_section_repo">配置仓管理</string>
+    <string name="settings_section_sites">站点管理（展示只用启用站，搜索用全部）</string>
+    <string name="site_list_empty">没有可导入的站点配置</string>
+    <string name="site_toggled">已切换站点：%1$s</string>
     <string name="import_reset_builtin">恢复内置</string>
     <string name="import_cancel">关闭</string>
     <string name="import_submit">导入</string>

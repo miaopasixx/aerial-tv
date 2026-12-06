@@ -2060,7 +2060,7 @@ class HomeActivity : android.app.Activity() {
             progress.visibility = View.VISIBLE
             stopSearchBtn.visibility = View.VISIBLE
             status.visibility = View.VISIBLE
-            val total = SourceCatalog.sites(this@HomeActivity).size
+            val total = SourceCatalog.allSites(this@HomeActivity).size
             status.text = getString(R.string.searching_count, 0, total)
 
             Shows.clear()
