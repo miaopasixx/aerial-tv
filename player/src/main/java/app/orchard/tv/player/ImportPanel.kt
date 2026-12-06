@@ -481,22 +481,27 @@ class ImportPanel(
             val results = java.util.concurrent.ConcurrentHashMap<String, Long>()
             for (site in all) {
                 Thread {
-                    val url = site.api + if (site.api.contains("?")) "&" else "?" +
-                        "ac=detail&wd=probe&pg=1"
-                    val start = System.currentTimeMillis()
-                    val ok = runCatching {
-                        val conn = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
-                            connectTimeout = 2500
-                            readTimeout = 2500
-                            instanceFollowRedirects = true
-                            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 9; TV) Aerial/1.93")
-                        }
-                        conn.inputStream.bufferedReader().use { it.readText() }
-                    }.isSuccess
-                    val ms = System.currentTimeMillis() - start
-                    if (ok) results[site.key] = ms
-                    else results[site.key] = -1L
-                    SiteHealthStore.recordProbe(context, site.key, ok, ttfbMs = ms.toInt())
+                    val probes = ArrayList<Long>()
+                    repeat(3) {
+                        val url = site.api + if (site.api.contains("?")) "&" else "?" +
+                            "ac=detail&wd=probe&pg=1"
+                        val start = System.currentTimeMillis()
+                        val ok = runCatching {
+                            val conn = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+                                connectTimeout = 2500
+                                readTimeout = 2500
+                                instanceFollowRedirects = true
+                                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 9; TV) Aerial/1.93")
+                            }
+                            conn.inputStream.bufferedReader().use { it.readText() }
+                        }.isSuccess
+                        val ms = System.currentTimeMillis() - start
+                        if (ok) probes += ms
+                        SiteHealthStore.recordProbe(context, site.key, ok, ttfbMs = ms.toInt())
+                    }
+                    val median = probes.sorted()
+                    val score = if (median.size >= 2) median[median.size / 2] else -1L
+                    results[site.key] = score
                     latch.countDown()
                 }.start()
             }

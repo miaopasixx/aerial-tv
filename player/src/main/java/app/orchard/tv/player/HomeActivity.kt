@@ -526,6 +526,29 @@ class HomeActivity : android.app.Activity() {
             tabOverlay,
             ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
         )
+        // 精选页左侧的搜索竖条：ScrollView 是 FrameLayout，多余子 View 不随内容滚，
+        // 常驻左缘；点/聚焦后按 OK 进搜索页。
+        val searchRail = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = getDrawable(R.drawable.nav_ghost_bg)
+            setPadding(0, dp(14), 0, dp(14))
+            val railLp = android.widget.FrameLayout.LayoutParams(dp(46), ViewGroup.LayoutParams.MATCH_PARENT)
+            railLp.gravity = Gravity.START or Gravity.TOP
+            layoutParams = railLp
+            gravity = Gravity.CENTER
+        }
+        searchRail.addView(TextView(this).apply {
+            text = "搜索"
+            setTextColor(getColor(R.color.chip_text))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            rotation = -90f
+            setPadding(dp(10), 0, dp(10), 0)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { selectTab(Tab.SEARCH, moveFocusToContent = true) }
+        })
+        featuredContainer.addView(searchRail)
         heroCard.setTag(R.id.tag_card_key, "hero")
         firstShelfBox = findViewById(R.id.firstShelfBox)
         recentBox = findViewById(R.id.recentBox)
@@ -964,10 +987,9 @@ class HomeActivity : android.app.Activity() {
         // 比在 onResume 里定时重试干净（数据到了才有得还原）。
         featuredContainer.post {
             if (!restoreHomeFocus() && (!heroFocusSeeded || currentFocus == null)) {
-                // 首屏数据到达前焦点默认落在导航栏：那里只显示「选中」不是「焦点」，
-                // 用户按第一个方向键才知道自己在哪。首次上屏时把焦点交给 Hero 主按钮。
-                val target = if (heroCard.visibility == View.VISIBLE) heroCard else navFeatured
-                if (target.requestFocus()) heroFocusSeeded = true
+                // 默认焦点落在顶级菜单（精选页签）：一按方向键就知道自己在哪。
+                // Hero 卡不抢焦点——它是内容，按「下」自然进入。
+                if (navFeatured.requestFocus()) heroFocusSeeded = true
             }
         }
     }
@@ -1092,6 +1114,15 @@ class HomeActivity : android.app.Activity() {
     }
 
     private fun measureSiteMs(site: SourceCatalog.Site): Long {
+        // 判定依据：同一探测连发 3 次取中位数——单次抖动大（有的站第一次快第二次挂），
+        // 中位数才代表稳定速度；3 次全挂才算这站不可用。
+        val probes = ArrayList<Long>()
+        repeat(3) { probes += probeSiteMs(site) }
+        val ok = probes.filter { it > 0 }
+        return if (ok.size >= 2) ok.sorted().let { it[it.size / 2] } else -1L
+    }
+
+    private fun probeSiteMs(site: SourceCatalog.Site): Long {
         val url = site.api + if (site.api.contains("?")) "&" else "?" +
             "ac=detail&wd=probe&pg=1"
         val start = System.currentTimeMillis()
