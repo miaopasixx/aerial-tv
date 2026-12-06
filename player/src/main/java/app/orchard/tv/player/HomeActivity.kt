@@ -176,6 +176,8 @@ class HomeActivity : android.app.Activity() {
     private val tabState = HashMap<Tab, TabSnapshot>()
     private var channelPreloaded = false
     private var channelPersonalRows: LinearLayout? = null
+    /** 个人行数据签名：没变就不重建（原来每次切页签都重建 12 张迷你卡）。 */
+    private var personalRowsSig: String = ""
     /** 预热结果：切过去直接接上，不重复拉取（重复拉 = 两边抢带宽，白等）。 */
     private val preloadedFeeds = HashMap<Tab, CatalogPool.ChannelFeed>()
     private val preloadingTabs = HashSet<Tab>()
@@ -675,7 +677,18 @@ class HomeActivity : android.app.Activity() {
     }
 
     private fun selectTab(tab: Tab, moveFocusToContent: Boolean) {
-        selectTabInner(tab)
+        // 三个内容容器一起抑制布局：可见性切换、chip 重建、网格重绑各自触发 requestLayout，
+        // 分开就是好几帧卡顿；合成一帧完成再放行（焦点请求在放行后，布局已就绪）。
+        featuredContainer.suppressLayout(true)
+        channelContainer.suppressLayout(true)
+        searchContainer.suppressLayout(true)
+        try {
+            selectTabInner(tab)
+        } finally {
+            featuredContainer.suppressLayout(false)
+            channelContainer.suppressLayout(false)
+            searchContainer.suppressLayout(false)
+        }
         // 焦点明确留在导航页签上（哪怕已在页签上）：频道页签首访要拉十几秒，
         // 期间焦点若掉进内容区或丢失，用户按方向键毫无反应，像遥控器失灵。
         if (!moveFocusToContent) {
@@ -2522,12 +2535,15 @@ class HomeActivity : android.app.Activity() {
     private fun ensureChannelPersonalRows() {
         val gridIndex = channelContainer.indexOfChild(channelGrid)
         if (gridIndex < 0) return
+        val recent = Resumes.list(this)
+        val favs = Favorites.list(this)
+        val sig = "${recent.size}:${recent.firstOrNull()?.show}:${favs.size}"
+        if (sig == personalRowsSig && channelPersonalRows != null) return
+        personalRowsSig = sig
         channelPersonalRows?.let {
             channelContainer.removeView(it)
             channelPersonalRows = null
         }
-        val recent = Resumes.list(this)
-        val favs = Favorites.list(this)
         if (recent.isEmpty() && favs.isEmpty()) return
 
         val section = LinearLayout(this).apply {
