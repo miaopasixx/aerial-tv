@@ -2894,11 +2894,10 @@ class HomeActivity : android.app.Activity() {
     private fun importConfig(url: String) {
         if (!NetCheck.isOnline(this)) {
             val offline = getString(R.string.net_offline)
-            importPanel?.finish(offline, false)
             NoticePill.show(this, offline, 3200L)
             return
         }
-        importPanel?.apply { finish("正在读取…", false) }
+        importPanel?.dismiss()
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching { TvBoxConfig.importUrl(url) }
@@ -2911,14 +2910,12 @@ class HomeActivity : android.app.Activity() {
                 }
                 val count = runCatching { SourceCatalog.sites(this@HomeActivity).size }.getOrDefault(0)
                 val message = imported.summary + " · 当前可搜 $count 个站"
-                importPanel?.finish(message, true)
-                importPanel = null
+                importPanel?.dismiss()
                 NoticePill.show(this@HomeActivity, message, 3200L)
 
                 refreshAfterSourceChange()
             }.onFailure { e ->
                 val message = "导入失败：" + (e.message ?: e.javaClass.simpleName)
-                importPanel?.finish(message, false)
                 NoticePill.show(this@HomeActivity, message, 3200L)
             }
         }
