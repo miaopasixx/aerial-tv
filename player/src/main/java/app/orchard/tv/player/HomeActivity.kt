@@ -352,6 +352,42 @@ class HomeActivity : android.app.Activity() {
         super.onDestroy()
     }
 
+    /** 频道海报网格内的方向键导航（由焦点卡片拦截后回调）；处理了返回 true。 */
+    private fun handleChannelGridKey(code: Int, fromPos: Int): Boolean {
+        val count = channelAdapter.itemCount
+        if (count <= 0 || fromPos < 0) return false
+
+        val cols = 5
+        val row = fromPos / cols
+        val col = fromPos % cols
+        val rows = (count + cols - 1) / cols
+
+        val target = when {
+            code == KeyEvent.KEYCODE_DPAD_DOWN && row + 1 < rows ->
+                minOf((row + 1) * cols + col, count - 1)
+            code == KeyEvent.KEYCODE_DPAD_UP && row > 0 ->
+                (row - 1) * cols + col
+            code == KeyEvent.KEYCODE_DPAD_RIGHT && col + 1 < cols && fromPos + 1 < count ->
+                fromPos + 1
+            code == KeyEvent.KEYCODE_DPAD_LEFT && col > 0 ->
+                fromPos - 1
+            else -> -1
+        }
+
+        if (target >= 0) {
+            focusChannelCardAt(target)
+            return true
+        }
+        if (code == KeyEvent.KEYCODE_DPAD_UP && row == 0) {
+            val up = areaChips.firstOrNull { it.isSelected }
+                ?: areaChips.firstOrNull()
+                ?: sortChip
+            up.requestFocus()
+            return true
+        }
+        return false
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         if (imeOpen) {
@@ -1238,6 +1274,7 @@ class HomeActivity : android.app.Activity() {
             onClick = { item -> openConsensus(item) },
             onReachEnd = { loadNextChannelPageIfNeeded() },
             onItemFocused = { pos -> channelFocusAt = pos },
+            onNavigate = { code, fromPos -> handleChannelGridKey(code, fromPos) },
         )
 
         channelGrid.layoutManager = GridLayoutManager(this, 5)
@@ -1261,44 +1298,10 @@ class HomeActivity : android.app.Activity() {
         })
 
         // 5 列精确方向键导航，避免系统几何查找跨栏乱跳
-        channelGrid.setOnKeyListener { _, code, event ->
-            if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
-            val count = channelAdapter.itemCount
-            if (count <= 0) return@setOnKeyListener false
-            val fromKey = channelGrid.focusedChild?.tag as? String ?: return@setOnKeyListener false
-            val fromPos = channelAdapter.indexOf(fromKey)
-            if (fromPos < 0) return@setOnKeyListener false
-
-            val cols = 5
-            val row = fromPos / cols
-            val col = fromPos % cols
-            val rows = (count + cols - 1) / cols
-
-            val target = when {
-                code == KeyEvent.KEYCODE_DPAD_DOWN && row + 1 < rows ->
-                    minOf((row + 1) * cols + col, count - 1)
-                code == KeyEvent.KEYCODE_DPAD_UP && row > 0 ->
-                    (row - 1) * cols + col
-                code == KeyEvent.KEYCODE_DPAD_RIGHT && col + 1 < cols && fromPos + 1 < count ->
-                    fromPos + 1
-                code == KeyEvent.KEYCODE_DPAD_LEFT && col > 0 ->
-                    fromPos - 1
-                else -> -1
-            }
-
-            if (target >= 0) {
-                focusChannelCardAt(target)
-                return@setOnKeyListener true
-            }
-            if (code == KeyEvent.KEYCODE_DPAD_UP && row == 0) {
-                val up = areaChips.firstOrNull { it.isSelected }
-                    ?: areaChips.firstOrNull()
-                    ?: sortChip
-                up.requestFocus()
-                return@setOnKeyListener true
-            }
-            true
-        }
+        // 5 列精确方向键导航，避免系统几何查找跨栏乱跳。
+        // 不用 RecyclerView 级监听器（收不到焦点在子卡片上的按键）：方向键由焦点
+        // 卡片自己在 setOnKeyListener 里拦截（见 PosterWallAdapter），算好目标后
+        // 交给 Activity 滚动并落焦点，否则跨行「下」键永远到不了未挂载的下一排。
 
         channelGrid.setOnFocusChangeListener { _, has ->
             if (has && channelAdapter.itemCount > 0) {
@@ -1577,10 +1580,15 @@ class HomeActivity : android.app.Activity() {
         if (!force && !hasWindowFocus()) return
         val holder = channelGrid.findViewHolderForAdapterPosition(at)
         val view = holder?.itemView
-        if (view == null || channelGrid.getChildAdapterPosition(view) != at) {
+        val attached = view != null && channelGrid.getChildAdapterPosition(view) == at
+        if (!attached) {
+            // 目标行不在当前可见范围：滚动过去再落焦点。已经在屏内的行不滚动，
+            // 否则焦点环永远停在屏幕同一位置、内容在底下跑，看着像「不动」。
             channelGrid.scrollToPosition(at)
-            if (attempt < 10) {
-                channelGrid.postDelayed({ focusChannelCardAt(at, attempt + 1, force) }, 50)
+            // 这台机器上 RecyclerView 布局很慢：跨行按「下」时目标行还没挂载，
+            // 500ms 内没等到就放弃，焦点永远落不下去（实测卡死）。预算给到 4s。
+            if (attempt < 40) {
+                channelGrid.postDelayed({ focusChannelCardAt(at, attempt + 1, force) }, 100)
             }
             return
         }
@@ -1650,38 +1658,8 @@ class HomeActivity : android.app.Activity() {
         list.adapter = searchAdapter
         list.itemAnimator = null
 
-        list.setOnKeyListener { _, code, event ->
-            if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
-            val delta = when (code) {
-                KeyEvent.KEYCODE_DPAD_DOWN -> 2
-                KeyEvent.KEYCODE_DPAD_UP -> -2
-                KeyEvent.KEYCODE_DPAD_RIGHT -> 1
-                KeyEvent.KEYCODE_DPAD_LEFT -> -1
-                else -> return@setOnKeyListener false
-            }
-            val from = list.focusedChild?.tag as? String ?: return@setOnKeyListener false
-            val fromPos = searchAdapter.indexOf(from)
-            if (fromPos < 0) return@setOnKeyListener false
-            userMovedSearch = true
-
-            val cols = 2
-            val rows = (searchAdapter.itemCount + cols - 1) / cols
-            val row = fromPos / cols
-            val col = fromPos % cols
-            val target = when {
-                code == KeyEvent.KEYCODE_DPAD_DOWN && row + 1 < rows -> (row + 1) * cols + col
-                code == KeyEvent.KEYCODE_DPAD_UP && row > 0 -> (row - 1) * cols + col
-                code == KeyEvent.KEYCODE_DPAD_RIGHT && col + 1 < cols -> fromPos + 1
-                code == KeyEvent.KEYCODE_DPAD_LEFT && col > 0 -> fromPos - 1
-                else -> -1
-            }
-            if (target >= 0 && target < searchAdapter.itemCount) {
-                focusSearchCardAt(target)
-                return@setOnKeyListener true
-            }
-            if (code == KeyEvent.KEYCODE_DPAD_UP) query.requestFocus()
-            true
-        }
+        // 搜索结果列表保持系统几何焦点导航（两列、实测跨行可用）；频道网格才需要
+        // 卡片级拦截，因为它的行高整排不可见时几何查找找不到目标。
 
         list.setOnFocusChangeListener { _, has ->
             if (has && searchAdapter.itemCount > 0) {
@@ -1938,7 +1916,9 @@ class HomeActivity : android.app.Activity() {
         val holder = list.findViewHolderForAdapterPosition(at)
         val view = holder?.itemView
         if (view == null || list.getChildAdapterPosition(view) != at) {
-            if (attempt < 10) list.postDelayed({ focusSearchCardAt(at, attempt + 1, force) }, 50)
+            list.scrollToPosition(at)
+            // 同频道网格：慢机上布局没完成就放弃会让焦点卡死，预算给到 4s。
+            if (attempt < 40) list.postDelayed({ focusSearchCardAt(at, attempt + 1, force) }, 100)
             return
         }
         if (!view.requestFocus()) view.requestFocusFromTouch()

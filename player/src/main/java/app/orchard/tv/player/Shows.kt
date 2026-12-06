@@ -51,8 +51,10 @@ data class Show(
 object Shows {
     private val byKey = LinkedHashMap<String, Show>()
 
+    // 只留汉字/字母/数字：不同站对同一部片的标点不一致（有的写全角逗号「，」、
+    // 有的写全角冒号「：」），按「去掉标点后的名字」归桶，否则同一部片裂成两张卡。
     fun squash(text: String): String =
-        text.replace(Regex("[\\s《》()（）\\[\\]【】·:：,，.。\\-—_!！?？]"), "")
+        text.replace(Regex("[^\\p{IsHan}\\p{L}\\p{N}]"), "")
 
     /** 按片名合并：同名不同源归成一部片，集数最多的排前面。 */
     fun group(hits: List<MacCms.Hit>): List<Show> {

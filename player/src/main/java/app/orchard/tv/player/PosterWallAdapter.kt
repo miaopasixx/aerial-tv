@@ -1,5 +1,6 @@
 package app.orchard.tv.player
 
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -20,6 +21,7 @@ class PosterWallAdapter(
     private val onClick: (CatalogPool.ConsensusItem) -> Unit,
     private val onReachEnd: () -> Unit,
     private val onItemFocused: (Int) -> Unit = {},
+    private val onNavigate: (code: Int, fromPos: Int) -> Unit = { _, _ -> },
 ) : RecyclerView.Adapter<PosterWallAdapter.Holder>() {
 
     private val items = ArrayList<CatalogPool.ConsensusItem>()
@@ -111,6 +113,25 @@ class PosterWallAdapter(
             items.getOrNull(position + i)?.pic?.takeIf { it.isNotBlank() }?.let { Poster.prefetch(it, posterWidthPx) }
         }
         holder.itemView.setOnClickListener { onClick(item) }
+        // 方向键在焦点所在的卡片上拦截：系统焦点搜索只看得见已挂载的行，
+        // 跨行「下」键到不了未挂载的下一排（永远不动）。这里自己算目标，
+        // 交给 Activity 滚动并落焦点。
+        holder.itemView.setOnKeyListener { _, code, event ->
+            if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
+            when (code) {
+                KeyEvent.KEYCODE_DPAD_UP,
+                KeyEvent.KEYCODE_DPAD_DOWN,
+                KeyEvent.KEYCODE_DPAD_LEFT,
+                KeyEvent.KEYCODE_DPAD_RIGHT,
+                -> {
+                    val pos = holder.bindingAdapterPosition
+                    if (pos < 0) return@setOnKeyListener false
+                    onNavigate(code, pos)
+                    return@setOnKeyListener true
+                }
+                else -> return@setOnKeyListener false
+            }
+        }
         holder.itemView.nextFocusUpId = if (position < 5) upTarget() else View.NO_ID
         holder.itemView.setOnFocusChangeListener { v, has ->
             v.animate().cancel()
