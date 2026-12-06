@@ -13,6 +13,7 @@ import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import app.orchard.tv.player.Resume
 import app.orchard.tv.system.CatalogPool
 import app.orchard.tv.system.ConfigStore
 import app.orchard.tv.system.SiteHealthStore
@@ -51,6 +52,7 @@ class ImportPanel(
     private val siteList: LinearLayout
     private val autoPickBtn: TextView
     private val backBtn: TextView
+    private val aboutLine: TextView
 
     init {
         val column = LinearLayout(context).apply {
@@ -115,6 +117,7 @@ class ImportPanel(
             CatalogPool.invalidateCache(context)
             SourceVerdictCache.clearAll()
             Poster.clearDisk(context)
+            refreshAbout()
             val msg = context.getString(R.string.settings_cache_cleared)
             status.text = msg
             onReposChanged(msg)
@@ -197,7 +200,10 @@ class ImportPanel(
 
         // 区块三：站点管理（用户手动增减：展示只用启用的 3~6 个，搜索用全部 29 个）
         column.addView(sectionLabel(context.getString(R.string.settings_section_sites)))
-        autoPickBtn = button(context.getString(R.string.site_autopick), accent = true) { autoPickFastestSites() }.apply {
+        autoPickBtn = button(context.getString(R.string.site_autopick), accent = true) {
+            autoPickFastestSites()
+            refreshAbout()
+        }.apply {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
         }
         column.addView(autoPickBtn)
@@ -210,6 +216,49 @@ class ImportPanel(
         siteSection.addView(siteList)
         column.addView(siteSection)
         renderSites()
+
+        // 区块四：观看记录管理（数据可删）
+        column.addView(sectionLabel(context.getString(R.string.settings_section_data)))
+        val dataRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            clipChildren = false
+            clipToPadding = false
+        }
+        dataRow.addView(
+            button(context.getString(R.string.settings_clear_recent)) {
+                Resumes.clear(context)
+                refreshAbout()
+                onReposChanged(context.getString(R.string.data_cleared_recent))
+            }.apply {
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setPadding(dp(14), 0, dp(14), 0)
+            },
+            LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(8) },
+        )
+        dataRow.addView(
+            button(context.getString(R.string.settings_clear_fav)) {
+            Favorites.clear(context)
+                refreshAbout()
+                onReposChanged(context.getString(R.string.data_cleared_fav))
+            }.apply {
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setPadding(dp(14), 0, dp(14), 0)
+            },
+            LinearLayout.LayoutParams(0, dp(44), 1f),
+        )
+        column.addView(dataRow)
+
+        // 区块五：关于（版本 + 站点统计 + 缓存占用）
+        column.addView(sectionLabel(context.getString(R.string.settings_section_about)))
+        aboutLine = TextView(context).apply {
+            setTextColor(context.getColor(R.color.light_label_dim))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setLineSpacing(dp(3).toFloat(), 1f)
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+            background = context.getDrawable(R.drawable.field_light_bg)
+        }
+        column.addView(aboutLine)
+        refreshAbout()
 
         // 海报失败诊断 + 版本：用户看到占位字时，这里要能回答「到底卡在哪一步」。
         diagLine = TextView(context).apply {
@@ -319,6 +368,13 @@ class ImportPanel(
         val confirm = event.keyCode == KeyEvent.KEYCODE_ENTER || event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER
         if (confirm && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && input.hasFocus()) {
             submit()
+            return true
+        }
+        // EditText 吞下键：从输入框按「下」跳到下方按钮行，不然焦点卡死在输入框。
+        if (event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN &&
+            event.action == KeyEvent.ACTION_DOWN && input.hasFocus()
+        ) {
+            cancelBtn.requestFocus()
             return true
         }
         return super.dispatchKeyEvent(event)
@@ -468,6 +524,7 @@ class ImportPanel(
                         all.filter { it.key in keys }.map { it.key },
                     )
                     renderSites()
+                    refreshAbout()
                     onReposChanged(context.getString(R.string.site_toggled, site.name))
                 }
             })
@@ -516,11 +573,30 @@ class ImportPanel(
                     if (top.isNotEmpty()) {
                         SourceCatalog.setEnabledSites(context, top)
                         renderSites()
+                        refreshAbout()
                         onReposChanged(context.getString(R.string.site_autopicked, top.size))
                     }
                 }
             }.start()
         }
+
+    /** 关于区块：版本 + 站点统计 + 缓存占用。 */
+    private fun refreshAbout() {
+        val all = runCatching { SourceCatalog.allSites(context) }.getOrDefault(emptyList())
+        val enabled = runCatching { SourceCatalog.enabledSites(context) }.getOrDefault(emptyList())
+        val healthy = runCatching {
+            all.count { site ->
+                runCatching { SiteHealthStore.summary(context, site.key) }.getOrNull()?.let { it.avgKbps >= 100 } == true
+            }
+        }.getOrDefault(-1)
+        val cacheFile = runCatching { CatalogPool.defaultCacheRoot(context) }.getOrNull()
+        val cacheKb = if (cacheFile != null && cacheFile.exists()) {
+            val kb = cacheFile.listFiles()?.sumOf { it.length() }?.div(1024) ?: 0
+            " · 缓存 ${kb / 1024} MB"
+        } else ""
+        val text = "版本 1.95 · ${enabled.size}/${all.size} 站启用 · $healthy 站健康$cacheKb"
+        aboutLine.text = text
+    }
 
     private fun resetToBundled() {
         if (!confirmResetArmed) {

@@ -185,6 +185,8 @@ object Favorites {
     fun remove(context: Context, show: String) =
         save(context, list(context).filter { it.show != show })
 
+    fun clear(context: Context) = save(context, emptyList())
+
     private fun save(context: Context, items: List<Favorite>) {
         val array = JSONArray()
         for (one in items) {

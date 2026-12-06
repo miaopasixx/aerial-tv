@@ -220,6 +220,12 @@
     <string name="settings_cache_cleared">已清空片库缓存与站点测速记录，正在刷新</string>
     <string name="settings_section_repo">配置仓管理</string>
     <string name="settings_section_sites">站点管理（展示只用启用站，搜索用全部）</string>
+    <string name="settings_section_data">观看记录管理</string>
+    <string name="settings_clear_recent">清空最近在看</string>
+    <string name="settings_clear_fav">清空追剧</string>
+    <string name="data_cleared_recent">已清空最近在看</string>
+    <string name="data_cleared_fav">已清空追剧</string>
+    <string name="settings_section_about">关于</string>
     <string name="site_list_empty">没有可导入的站点配置</string>
     <string name="site_toggled">已切换站点：%1$s</string>
     <string name="site_autopick">按测速中位数自动选站</string>
