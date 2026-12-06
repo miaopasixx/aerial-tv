@@ -698,7 +698,8 @@ class DetailActivity : Activity() {
                                 if (outcome.verdict.checks.isNotEmpty() || outcome.verdict.grade == StreamVerdict.Grade.RED) {
                                     verdicts[hitKey] = outcome.verdict
                                 }
-                                hitByKey[hitKey]?.let { refresh(it) }
+                                // 不逐条 refresh：每来一个结果就重渲整列源卡，徽标会「测速中→稳→待验」
+                                // 随机乱跳，看着像 bug。赛跑期间保持「测速中」，结束后统一刷新一次。
                                 SourceVerdictCache.put(
                                     loaded.key,
                                     SourceVerdictCache.Snapshot(verdicts.toMap(), unplayable.toSet(), complete = false),

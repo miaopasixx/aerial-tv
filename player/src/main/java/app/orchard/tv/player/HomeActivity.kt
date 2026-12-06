@@ -105,6 +105,7 @@ class HomeActivity : android.app.Activity() {
     private lateinit var heroMeta: TextView
     private lateinit var heroSynopsis: TextView
     private lateinit var heroCorner: TextView
+    private lateinit var tabContentRoot: View
     private lateinit var firstShelfBox: LinearLayout
     private lateinit var recentBox: View
     private lateinit var recentRow: LinearLayout
@@ -184,6 +185,8 @@ class HomeActivity : android.app.Activity() {
     private var featuredFeed: CatalogPool.FeaturedFeed? = null
     private var heroSlides: List<HeroSlide> = emptyList()
     private var heroIndex: Int = 0
+    /** 续播列表签名：没变就不重建 Hero（回首页不闪海报）。 */
+    private var heroResumeSig: String = "-"
     private val recentCards = ArrayList<View>()
     private val favCards = ArrayList<View>()
     private val firstShelfCards = ArrayList<View>()
@@ -282,9 +285,16 @@ class HomeActivity : android.app.Activity() {
             onConfig = { url -> runOnUiThread { importConfig(url) } },
         )
 
-        // 从播放页/详情页返回：同步续播、追剧与 Hero 第一张续播卡
+        // 从播放页/详情页返回：同步续播、追剧与 Hero 第一张续播卡。
         renderResume()
-        rebuildHeroSlides()
+        // rebuildHeroSlides 只在这期间续播列表真的变了才跑：每次返回都重建会让
+        // Hero 海报重下、画面闪一下，像「回首页要重新加载」。
+        val resumeNow = Resumes.list(this)
+        val resumeSig = if (resumeNow.isEmpty()) "-" else "${resumeNow.first().show}:${resumeNow.size}"
+        if (resumeSig != heroResumeSig) {
+            heroResumeSig = resumeSig
+            rebuildHeroSlides()
+        }
 
         if (activeTab == Tab.SEARCH) {
             searchAdapter.notifyDataSetChanged()
@@ -473,6 +483,7 @@ class HomeActivity : android.app.Activity() {
         heroMeta = findViewById(R.id.heroMeta)
         heroSynopsis = findViewById(R.id.heroSynopsis)
         heroCorner = findViewById(R.id.heroCorner)
+        tabContentRoot = findViewById(R.id.tabContentRoot)
         heroCard.setTag(R.id.tag_card_key, "hero")
         firstShelfBox = findViewById(R.id.firstShelfBox)
         recentBox = findViewById(R.id.recentBox)
@@ -640,6 +651,19 @@ class HomeActivity : android.app.Activity() {
     }
 
     private fun selectTab(tab: Tab, moveFocusToContent: Boolean) {
+        selectTabInner(tab)
+        // 焦点明确留在导航页签上（哪怕已在页签上）：频道页签首访要拉十几秒，
+        // 期间焦点若掉进内容区或丢失，用户按方向键毫无反应，像遥控器失灵。
+        if (!moveFocusToContent) {
+            currentNavTabView().requestFocus()
+        }
+
+        if (moveFocusToContent) {
+            focusCurrentContentFromNav()
+        }
+    }
+
+    private fun selectTabInner(tab: Tab) {
         val changed = activeTab != tab
         // 离开旧页签前把它的状态存下来（含筛选条件和卡片），切回时瞬间还原。
         if (changed && activeTab.channel != null && channelItems.isNotEmpty()) {
@@ -666,12 +690,6 @@ class HomeActivity : android.app.Activity() {
             navAnime.isSelected = tab == Tab.ANIME
             navVariety.isSelected = tab == Tab.VARIETY
             navSearch.isSelected = tab == Tab.SEARCH
-
-            // 焦点明确留在导航页签上（哪怕已在页签上）：频道页签首访要拉十几秒，
-            // 期间焦点若掉进内容区或丢失，用户按方向键毫无反应，像遥控器失灵。
-            if (!moveFocusToContent) {
-                currentNavTabView().requestFocus()
-            }
 
             featuredContainer.visibility = if (tab == Tab.FEATURED) View.VISIBLE else View.GONE
             channelContainer.visibility = if (tab.channel != null && tab != Tab.FEATURED) View.VISIBLE else View.GONE
@@ -740,10 +758,6 @@ class HomeActivity : android.app.Activity() {
 
         val navDown = findContentEntryForTab(tab)?.id ?: View.NO_ID
         navControls.forEach { it.nextFocusDownId = navDown }
-
-        if (moveFocusToContent) {
-            focusCurrentContentFromNav()
-        }
     }
 
     private fun findContentEntryForTab(tab: Tab): View? = when (tab) {
@@ -804,7 +818,7 @@ class HomeActivity : android.app.Activity() {
             v.animate().cancel()
             v.animate().scaleX(if (has) 1.03f else 1f).scaleY(if (has) 1.03f else 1f)
                 .setDuration(150).start()
-            v.elevation = if (has) v.resources.displayMetrics.density * 8f else 0f
+            // 不抬 elevation：这台 GPU 重画阴影一帧就是卡顿来源，scale 已足够表达获焦。
             if (has) featuredContainer.smoothScrollTo(0, 0)
         }
 
