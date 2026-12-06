@@ -168,6 +168,21 @@ class HomeActivity : android.app.Activity() {
     // 运行态
     private var activeTab: Tab = Tab.FEATURED
     private var suppressTabFocusSwitch = false
+
+    /** 每个频道页签上次的状态：筛选条件 + 卡片 + 焦点位置。切回时瞬间还原，
+     * 不清屏、不闪「正在聚合片库」——那才是「每次切换都重新加载」观感的来源。 */
+    private val tabState = HashMap<Tab, TabSnapshot>()
+    private data class TabSnapshot(
+        val subGenre: String,
+        val area: String,
+        val sort: CatalogPool.SortOrder,
+        val focusAt: Int,
+        val page: Int,
+        val hasMore: Boolean,
+        val activeSites: Int,
+        val failedSites: Int,
+        val items: ArrayList<CatalogPool.ConsensusItem>,
+    )
     private var featuredFeed: CatalogPool.FeaturedFeed? = null
     private var heroSlides: List<HeroSlide> = emptyList()
     private var heroIndex: Int = 0
@@ -574,10 +589,16 @@ class HomeActivity : android.app.Activity() {
             view.setOnFocusChangeListener { v, has ->
                 // 页签尺寸固定：焦点只用底色/描边区分，不做缩放，避免「选中的那个看起来更大」。
                 v.elevation = if (has) v.resources.displayMetrics.density * 6f else 0f
-                // 焦点经过页签不切页（以前一律切）。从搜索往左回精选，路过电视剧、电影两个页签，
-                // 每个都切一次，内容跟着闪两下，像是遥控器按坏了。现在只有确认键才切。
-                if (has && activeTab == Tab.FEATURED && v === navFeatured) {
-                    featuredContainer.smoothScrollTo(0, 0)
+                // 焦点落在页签上直接切页（切回过的页签瞬间还原，见 tabState）。
+                // 以前「焦点经过不切」是因为当时切页要重新拉十几秒、路过会闪；现在有
+                // 内存快照，还原是瞬时的，标准电视行为就是焦点即切页。
+                if (has && !suppressTabFocusSwitch) {
+                    val tab = tabs[view]
+                    if (tab != null && tab != activeTab) {
+                        selectTab(tab, moveFocusToContent = false)
+                    } else if (activeTab == Tab.FEATURED && v === navFeatured) {
+                        featuredContainer.smoothScrollTo(0, 0)
+                    }
                 }
             }
             // 按下主动把焦点交到当前激活页签的首个可读内容元素，绝不让焦点盲掉
@@ -619,6 +640,21 @@ class HomeActivity : android.app.Activity() {
 
     private fun selectTab(tab: Tab, moveFocusToContent: Boolean) {
         val changed = activeTab != tab
+        // 离开旧页签前把它的状态存下来（含筛选条件和卡片），切回时瞬间还原。
+        if (changed && activeTab.channel != null && channelItems.isNotEmpty()) {
+            tabState[activeTab] = TabSnapshot(
+                subGenre = currentSubGenre,
+                area = currentArea,
+                sort = currentSort,
+                focusAt = channelFocusAt,
+                page = currentPage,
+                hasMore = channelHasMore,
+                activeSites = 0,
+                failedSites = 0,
+                items = ArrayList(channelItems),
+            )
+        }
+        val snap = tabState.remove(tab)
         activeTab = tab
 
         suppressTabFocusSwitch = true
@@ -651,7 +687,32 @@ class HomeActivity : android.app.Activity() {
                 }
             }
             tab.channel != null -> {
-                if (changed || channelItems.isEmpty()) {
+                if (snap != null && snap.items.isNotEmpty()) {
+                    // 这个页签之前看过：瞬间还原筛选条件和卡片，不清屏、不闪加载态。
+                    currentSubGenre = snap.subGenre
+                    currentArea = snap.area
+                    currentSort = snap.sort
+                    channelFocusAt = snap.focusAt.coerceAtLeast(0)
+                    renderChannelFilters(tab.channel)
+                    applyChannelFeed(
+                        CatalogPool.ChannelFeed(
+                            channel = tab.channel,
+                            subGenre = snap.subGenre,
+                            area = snap.area,
+                            sort = snap.sort,
+                            page = snap.page,
+                            items = snap.items,
+                            fromCache = true,
+                            activeSites = snap.activeSites,
+                            failedSites = snap.failedSites,
+                            hasMore = snap.hasMore,
+                            updatedAtMs = System.currentTimeMillis(),
+                        ),
+                        append = false,
+                    )
+                    channelFocusAt = snap.focusAt.coerceAtLeast(0)
+                    linkChannelControls()
+                } else if (changed || channelItems.isEmpty()) {
                     currentSubGenre = "全部"
                     currentArea = "全部"
                     currentSort = CatalogPool.SortOrder.CONSENSUS
