@@ -174,6 +174,9 @@ class HomeActivity : android.app.Activity() {
     private val tabState = HashMap<Tab, TabSnapshot>()
     private var channelPreloaded = false
     private var channelPersonalRows: LinearLayout? = null
+    /** 最近一次 loadChannel 的站点统计：快照还原时状态行照实显示，不写死 0。 */
+    private var lastActiveSites = 0
+    private var lastFailedSites = 0
     private data class TabSnapshot(
         val subGenre: String,
         val area: String,
@@ -193,6 +196,8 @@ class HomeActivity : android.app.Activity() {
     private var heroIndex: Int = 0
     /** 续播列表签名：没变就不重建 Hero（回首页不闪海报）。 */
     private var heroResumeSig: String = "-"
+    /** 精选页上次拉取时间：切回超过 10s 就后台强制拉新（内容要最新）。 */
+    private var featuredFetchedAtMs: Long = 0L
     private val recentCards = ArrayList<View>()
     private val favCards = ArrayList<View>()
     private val firstShelfCards = ArrayList<View>()
@@ -688,8 +693,8 @@ class HomeActivity : android.app.Activity() {
                 focusAt = channelFocusAt,
                 page = currentPage,
                 hasMore = channelHasMore,
-                activeSites = 0,
-                failedSites = 0,
+                activeSites = lastActiveSites,
+                failedSites = lastFailedSites,
                 items = ArrayList(channelItems),
                 updatedAtMs = System.currentTimeMillis(),
             )
@@ -720,6 +725,12 @@ class HomeActivity : android.app.Activity() {
                 linkFeaturedBlocks()
                 if (featuredFeed == null && featuredJob?.isActive != true) {
                     loadFeatured(forceRefresh = false)
+                } else if (featuredFeed != null &&
+                    System.currentTimeMillis() - featuredFetchedAtMs > 10_000L
+                ) {
+                    // 「所有内容展示为最新」：切回精选页超过 10s 就后台强制拉新，
+                    // 拉到新货架后整体重渲（用户看到的永远是最新）。
+                    scope.launch { loadFeatured(forceRefresh = true) }
                 }
             }
             tab.channel != null -> {
@@ -905,6 +916,7 @@ class HomeActivity : android.app.Activity() {
 
     private fun applyFeaturedFeed(feed: CatalogPool.FeaturedFeed) {
         featuredFeed = feed
+        featuredFetchedAtMs = System.currentTimeMillis()
         val allItems = (feed.hero + feed.hot + feed.movies + feed.series + feed.anime + feed.variety)
             .distinctBy { it.key }
         Shows.keepConsensus(allItems)
@@ -1737,6 +1749,8 @@ class HomeActivity : android.app.Activity() {
             currentPage = feed.page
         }
         channelHasMore = feed.hasMore
+        lastActiveSites = feed.activeSites
+        lastFailedSites = feed.failedSites
         Shows.keepConsensus(channelItems)
         channelAdapter.submit(channelItems, append = append)
 
@@ -2480,9 +2494,10 @@ class HomeActivity : android.app.Activity() {
         sort: CatalogPool.SortOrder,
         fetchedAtMs: Long,
     ) {
-        if (System.currentTimeMillis() - fetchedAtMs < 30_000L) return
+        // 10s 防抖：来回快速切不重复拉；超过 10s 没拉过就拉最新。
+        if (System.currentTimeMillis() - fetchedAtMs < 10_000L) return
         scope.launch {
-            runCatching {
+            val fresh = runCatching {
                 CatalogPool.loadChannel(
                     context = this@HomeActivity,
                     channel = channel,
@@ -2494,10 +2509,23 @@ class HomeActivity : android.app.Activity() {
                     page = 1,
                     forceRefresh = false,
                 )
+            }.getOrNull()
+            val staleTab = activeTab.channel != channel ||
+                currentSubGenre != subGenre ||
+                currentArea != area ||
+                currentYear != year ||
+                currentStatus != status ||
+                currentSort != sort
+            val sameKeys = channelItems.map { it.key }.toSet()
+            runOnUiThread {
+                if (fresh != null && !staleTab) {
+                    val freshKeys = fresh.items.map { it.key }.toSet()
+                    if (freshKeys != sameKeys) {
+                        applyChannelFeed(fresh, append = false)
+                    }
+                }
             }
         }
-        // loadChannel 的返回值在这里没用上：刷新靠 onCached/最终 apply 走 UI 线程。
-        Unit
     }
 
     private fun focusRecentAt(at: Int) {
