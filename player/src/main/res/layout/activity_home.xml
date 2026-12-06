@@ -615,6 +615,53 @@
                     android:textSize="14sp" />
             </LinearLayout>
 
+            <!-- 年份 + 状态筛选 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="horizontal">
+
+                <app.orchard.tv.player.FocusRowScrollView
+                    android:id="@+id/yearScroll"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:clipChildren="true"
+                    android:clipToPadding="false"
+                    android:paddingTop="2dp"
+                    android:paddingBottom="4dp"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/yearRow"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+                </app.orchard.tv.player.FocusRowScrollView>
+
+                <app.orchard.tv.player.FocusRowScrollView
+                    android:id="@+id/statusScroll"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="8dp"
+                    android:clipChildren="true"
+                    android:clipToPadding="false"
+                    android:paddingTop="2dp"
+                    android:paddingBottom="4dp"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/statusRow"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+                </app.orchard.tv.player.FocusRowScrollView>
+            </LinearLayout>
+
             <ProgressBar
                 android:id="@+id/channelProgress"
                 style="@android:style/Widget.Material.ProgressBar.Horizontal"

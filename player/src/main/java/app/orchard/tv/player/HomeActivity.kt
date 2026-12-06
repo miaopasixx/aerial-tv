@@ -123,6 +123,8 @@ class HomeActivity : android.app.Activity() {
     // 频道海报墙控件
     private lateinit var genreRow: LinearLayout
     private lateinit var areaRow: LinearLayout
+    private lateinit var yearRow: LinearLayout
+    private lateinit var statusRow: LinearLayout
     private lateinit var sortChip: TextView
     private lateinit var channelStatus: TextView
     private lateinit var channelProgress: ProgressBar
@@ -175,6 +177,8 @@ class HomeActivity : android.app.Activity() {
     private data class TabSnapshot(
         val subGenre: String,
         val area: String,
+        val year: String,
+        val status: String,
         val sort: CatalogPool.SortOrder,
         val focusAt: Int,
         val page: Int,
@@ -198,6 +202,8 @@ class HomeActivity : android.app.Activity() {
 
     private var currentSubGenre: String = "全部"
     private var currentArea: String = "全部"
+    private var currentYear: String = "全部"
+    private var currentStatus: String = "全部"
     private var currentSort: CatalogPool.SortOrder = CatalogPool.SortOrder.CONSENSUS
     /** 上一次为哪个频道建过筛选 chip：同频道切回来时不重建（重建十几个 TextView
      *  + 布局 pass 是切换卡顿的主要来源之一）。 */
@@ -209,6 +215,8 @@ class HomeActivity : android.app.Activity() {
     private val channelItems = ArrayList<CatalogPool.ConsensusItem>()
     private val genreChips = ArrayList<TextView>()
     private val areaChips = ArrayList<TextView>()
+    private val yearChips = ArrayList<TextView>()
+    private val statusChips = ArrayList<TextView>()
 
     // 搜索状态
     private var pendingSearchFocus = false
@@ -503,6 +511,8 @@ class HomeActivity : android.app.Activity() {
 
         genreRow = findViewById(R.id.genreRow)
         areaRow = findViewById(R.id.areaRow)
+        yearRow = findViewById(R.id.yearRow)
+        statusRow = findViewById(R.id.statusRow)
         sortChip = findViewById(R.id.sortChip)
         channelStatus = findViewById(R.id.channelStatus)
         channelProgress = findViewById(R.id.channelProgress)
@@ -672,6 +682,8 @@ class HomeActivity : android.app.Activity() {
             tabState[activeTab] = TabSnapshot(
                 subGenre = currentSubGenre,
                 area = currentArea,
+                year = currentYear,
+                status = currentStatus,
                 sort = currentSort,
                 focusAt = channelFocusAt,
                 page = currentPage,
@@ -718,6 +730,8 @@ class HomeActivity : android.app.Activity() {
                     channelContainer.suppressLayout(true)
                     currentSubGenre = snap.subGenre
                     currentArea = snap.area
+                    currentYear = snap.year
+                    currentStatus = snap.status
                     currentSort = snap.sort
                     channelFocusAt = snap.focusAt.coerceAtLeast(0)
                     renderChannelFilters(tab.channel)
@@ -742,7 +756,7 @@ class HomeActivity : android.app.Activity() {
                     channelContainer.suppressLayout(false)
                     // SWR：内容瞬间还原后，后台静默刷新——用户看到的永远是「最新」，
                     // 但不闪加载态（有货就不显示进度条）。
-                    maybeRefreshChannelInBackground(tab.channel, snap.subGenre, snap.area, snap.sort, snap.updatedAtMs)
+                            maybeRefreshChannelInBackground(tab.channel, snap.subGenre, snap.area, snap.year, snap.status, snap.sort, snap.updatedAtMs)
                 } else if (changed || channelItems.isEmpty()) {
                     currentSubGenre = "全部"
                     currentArea = "全部"
@@ -1457,6 +1471,8 @@ class HomeActivity : android.app.Activity() {
         if (lastFiltersChannel == channel && genreChips.isNotEmpty()) {
             updateSelectedChip(genreChips, currentSubGenre)
             updateSelectedChip(areaChips, currentArea)
+            updateSelectedChip(yearChips, currentYear)
+            updateSelectedChip(statusChips, currentStatus)
             sortChip.isSelected = currentSort == CatalogPool.SortOrder.LATEST
             sortChip.text = getString(
                 if (currentSort == CatalogPool.SortOrder.LATEST) R.string.sort_latest
@@ -1497,6 +1513,37 @@ class HomeActivity : android.app.Activity() {
             areaChips += chip
         }
 
+        yearRow.removeAllViews()
+        yearChips.clear()
+        for (year in listOf("全部", "2026", "2025", "2024", "更早")) {
+            val chip = makeFilterChip(if (year == "全部") "全部年份" else year, selected = year == currentYear, tagValue = year)
+            chip.setOnClickListener {
+                if (currentYear != year) {
+                    currentYear = year
+                    updateSelectedChip(yearChips, year)
+                    loadChannel(channel, page = 1, forceRefresh = false)
+                }
+            }
+            yearRow.addView(chip)
+            yearChips += chip
+        }
+
+        statusRow.removeAllViews()
+        statusChips.clear()
+        for (status in listOf("全部", "完结", "更新中")) {
+            val label = if (status == "全部") "全部状态" else status
+            val chip = makeFilterChip(label, selected = status == currentStatus, tagValue = status)
+            chip.setOnClickListener {
+                if (currentStatus != status) {
+                    currentStatus = status
+                    updateSelectedChip(statusChips, status)
+                    loadChannel(channel, page = 1, forceRefresh = false)
+                }
+            }
+            statusRow.addView(chip)
+            statusChips += chip
+        }
+
         sortChip.isSelected = currentSort == CatalogPool.SortOrder.LATEST
         sortChip.text = getString(
             if (currentSort == CatalogPool.SortOrder.LATEST) R.string.sort_latest
@@ -1534,13 +1581,27 @@ class HomeActivity : android.app.Activity() {
             chip.nextFocusLeftId = areaChips.getOrNull(idx - 1)?.id ?: chip.id
             chip.nextFocusRightId = areaChips.getOrNull(idx + 1)?.id ?: sortChip.id
             chip.nextFocusUpId = firstGenre?.id ?: navId
-            chip.nextFocusDownId = gridTarget
+            chip.nextFocusDownId = yearChips.firstOrNull()?.id ?: sortChip.id
         }
 
         sortChip.nextFocusLeftId = areaChips.lastOrNull()?.id ?: sortChip.id
         sortChip.nextFocusRightId = sortChip.id
         sortChip.nextFocusUpId = firstGenre?.id ?: navId
-        sortChip.nextFocusDownId = gridTarget
+        sortChip.nextFocusDownId = yearChips.firstOrNull()?.id ?: gridTarget
+
+        yearChips.forEachIndexed { idx, chip ->
+            chip.nextFocusLeftId = yearChips.getOrNull(idx - 1)?.id ?: chip.id
+            chip.nextFocusRightId = yearChips.getOrNull(idx + 1)?.id ?: statusChips.firstOrNull()?.id ?: chip.id
+            chip.nextFocusUpId = sortChip.id
+            chip.nextFocusDownId = statusChips.firstOrNull()?.id ?: gridTarget
+        }
+
+        statusChips.forEachIndexed { idx, chip ->
+            chip.nextFocusLeftId = statusChips.getOrNull(idx - 1)?.id ?: chip.id
+            chip.nextFocusRightId = statusChips.getOrNull(idx + 1)?.id ?: chip.id
+            chip.nextFocusUpId = yearChips.lastOrNull()?.id ?: sortChip.id
+            chip.nextFocusDownId = gridTarget
+        }
 
         val upToFilter = firstArea?.id ?: sortChip.id
         channelRetryBtn.nextFocusUpId = upToFilter
@@ -1572,6 +1633,8 @@ class HomeActivity : android.app.Activity() {
 
         val capturedSub = currentSubGenre
         val capturedArea = currentArea
+        val capturedYear = currentYear
+        val capturedStatus = currentStatus
         val capturedSort = currentSort
 
         channelJob = scope.launch {
@@ -1606,6 +1669,8 @@ class HomeActivity : android.app.Activity() {
                     channel = channel,
                     subGenre = capturedSub,
                     area = capturedArea,
+                    year = capturedYear,
+                    status = capturedStatus,
                     sort = capturedSort,
                     page = page,
                     forceRefresh = forceRefresh,
@@ -2410,6 +2475,8 @@ class HomeActivity : android.app.Activity() {
         channel: CatalogPool.Channel,
         subGenre: String,
         area: String,
+        year: String,
+        status: String,
         sort: CatalogPool.SortOrder,
         fetchedAtMs: Long,
     ) {
@@ -2421,6 +2488,8 @@ class HomeActivity : android.app.Activity() {
                     channel = channel,
                     subGenre = subGenre,
                     area = area,
+                    year = year,
+                    status = status,
                     sort = sort,
                     page = 1,
                     forceRefresh = false,

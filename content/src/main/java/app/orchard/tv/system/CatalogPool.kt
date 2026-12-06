@@ -634,6 +634,8 @@ object CatalogPool {
         channel: Channel,
         subGenre: String = "全部",
         area: String = "全部",
+        year: String = "全部",
+        status: String = "全部",
         sort: SortOrder = SortOrder.CONSENSUS,
         page: Int = 1,
         sitesOverride: List<SourceCatalog.Site>? = null,
@@ -687,7 +689,9 @@ object CatalogPool {
         ).filter { item ->
             matchesChannel(item, channel) &&
                 matchesSubGenre(item, subGenre) &&
-                matchesArea(item, area)
+                matchesArea(item, area) &&
+                matchesYear(item, year) &&
+                matchesStatus(item, status)
         }
 
         val feed = ChannelFeed(
@@ -1077,6 +1081,25 @@ object CatalogPool {
         if (combined.contains(area)) return true
         val alias = AREA_ALIASES[area] ?: return false
         return alias.containsMatchIn(combined)
+    }
+
+    /** 年份筛选：item.year 是采集站给的年份字符串（有的脏，如「2026」混着别的）。 */
+    private fun matchesYear(item: ConsensusItem, year: String): Boolean {
+        if (year.isBlank() || year == "全部") return true
+        if (year == "更早") return item.year.trim().toIntOrNull()?.let { it < 2024 } == true
+        val wanted = year.toIntOrNull() ?: return false
+        return item.year.trim().split(' ', ',').any { it.toIntOrNull() == wanted }
+    }
+
+    /** 状态筛选：备注里「完结/全集」算完结，「更新至」算更新中。 */
+    private fun matchesStatus(item: ConsensusItem, status: String): Boolean {
+        if (status.isBlank() || status == "全部") return true
+        val r = item.remarks
+        return when (status) {
+            "完结" -> r.contains("完结") || r.contains("全集")
+            "更新中" -> r.contains("更新") || r.contains("第") || r.contains("期")
+            else -> true
+        }
     }
 
     private fun commonest(list: List<MacCms.Hit>, pick: (MacCms.Hit) -> String): String =
