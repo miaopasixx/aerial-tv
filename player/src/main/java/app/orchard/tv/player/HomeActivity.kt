@@ -1075,6 +1075,8 @@ class HomeActivity : android.app.Activity() {
         val container = containerForTab(tab) ?: return
         if (container.visibility != View.VISIBLE) return
         if (container.width <= 0 || container.height <= 0) return
+        // 刚切走时布局可能还没跑完（width=0）：不烤图，宁可不贴也不贴黑图。
+        if (container.width < 100 || container.height < 100) return
         runCatching {
             val bmp = android.graphics.Bitmap.createBitmap(
                 container.width, container.height, android.graphics.Bitmap.Config.RGB_565,
