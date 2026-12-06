@@ -53,8 +53,18 @@ object Shows {
 
     // 只留汉字/字母/数字：不同站对同一部片的标点不一致（有的写全角逗号「，」、
     // 有的写全角冒号「：」），按「去掉标点后的名字」归桶，否则同一部片裂成两张卡。
-    fun squash(text: String): String =
-        text.replace(Regex("[^\\p{IsHan}\\p{L}\\p{N}]"), "")
+    // 不用 \p{IsHan}：Android 9 的 ICU 不支持脚本类语法（实测 PatternSyntaxException
+    // U_ILLEGAL_ARGUMENT_ERROR，进详情/播放页直接崩）。纯码点范围，无正则依赖。
+    fun squash(text: String): String = buildString {
+        for (c in text) {
+            val cp = c.code
+            val keep = cp in 0x2E80..0x9FFF || cp in 0xF900..0xFAFF ||
+                cp in 0x20000..0x2FA1F ||
+                cp in 'a'.code..'z'.code || cp in 'A'.code..'Z'.code ||
+                cp in '0'.code..'9'.code
+            if (keep) append(c)
+        }
+    }
 
     /** 按片名合并：同名不同源归成一部片，集数最多的排前面。 */
     fun group(hits: List<MacCms.Hit>): List<Show> {
