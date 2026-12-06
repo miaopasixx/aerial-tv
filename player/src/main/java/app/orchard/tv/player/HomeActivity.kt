@@ -211,12 +211,7 @@ class HomeActivity : android.app.Activity() {
      * 切回来先「贴图」——GPU 零重绘，切换变成翻页。贴图下一帧再后台重建真内容。
      */
     private val tabBitmaps = LinkedHashMap<Tab, android.graphics.Bitmap>(8, 0.75f)
-    private val tabOverlay = ImageView(this).apply {
-        scaleType = ImageView.ScaleType.FIT_XY
-        visibility = View.GONE
-        isClickable = false
-        isFocusable = false
-    }
+    private lateinit var tabOverlay: ImageView
     private val recentCards = ArrayList<View>()
     private val favCards = ArrayList<View>()
     private val firstShelfCards = ArrayList<View>()
@@ -521,6 +516,12 @@ class HomeActivity : android.app.Activity() {
         heroCorner = findViewById(R.id.heroCorner)
         tabContentRoot = findViewById(R.id.tabContentRoot)
         // 纹理缓存的贴图层：最后添加 = 画在最上层，切换瞬间盖住整页。
+        tabOverlay = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.FIT_XY
+            visibility = View.GONE
+            isClickable = false
+            isFocusable = false
+        }
         (tabContentRoot as ViewGroup).addView(
             tabOverlay,
             ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
