@@ -135,12 +135,11 @@ class PosterWallAdapter(
         holder.itemView.nextFocusUpId = if (position < 5) upTarget() else View.NO_ID
         holder.itemView.setOnFocusChangeListener { v, has ->
             v.animate().cancel()
-            v.animate()
-                .scaleX(if (has) 1.05f else 1f)
-                .scaleY(if (has) 1.05f else 1f)
-                .setDuration(if (has) 120 else 100)
-                .start()
-            v.elevation = if (has) v.resources.displayMetrics.density * 14f else 0f
+            // 获焦反馈 = 描边高亮（card_bg 的 state_focus）：不做 scale/elevation——
+            // 纹理缓存方案下获焦不能变形（整页是烤死的图），描边在 drawable 里。
+            v.scaleX = 1f
+            v.scaleY = 1f
+            v.elevation = 0f
             holder.title.setTextColor(ctx.getColor(if (has) R.color.accent else R.color.label))
             if (has) onItemFocused(holder.bindingAdapterPosition.takeIf { it >= 0 } ?: position)
         }

@@ -205,6 +205,18 @@ class HomeActivity : android.app.Activity() {
     private var heroResumeSig: String = "-"
     /** 精选页上次拉取时间：切回超过 10s 就后台强制拉新（内容要最新）。 */
     private var featuredFetchedAtMs: Long = 0L
+
+    /**
+     * 纹理缓存（切换顺滑的最后一步）：离开页签时把内容烤成 RGB_565 位图，
+     * 切回来先「贴图」——GPU 零重绘，切换变成翻页。贴图下一帧再后台重建真内容。
+     */
+    private val tabBitmaps = LinkedHashMap<Tab, android.graphics.Bitmap>(8, 0.75f)
+    private val tabOverlay = ImageView(this).apply {
+        scaleType = ImageView.ScaleType.FIT_XY
+        visibility = View.GONE
+        isClickable = false
+        isFocusable = false
+    }
     private val recentCards = ArrayList<View>()
     private val favCards = ArrayList<View>()
     private val firstShelfCards = ArrayList<View>()
@@ -508,6 +520,11 @@ class HomeActivity : android.app.Activity() {
         heroSynopsis = findViewById(R.id.heroSynopsis)
         heroCorner = findViewById(R.id.heroCorner)
         tabContentRoot = findViewById(R.id.tabContentRoot)
+        // 纹理缓存的贴图层：最后添加 = 画在最上层，切换瞬间盖住整页。
+        (tabContentRoot as ViewGroup).addView(
+            tabOverlay,
+            ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
+        )
         heroCard.setTag(R.id.tag_card_key, "hero")
         firstShelfBox = findViewById(R.id.firstShelfBox)
         recentBox = findViewById(R.id.recentBox)
@@ -689,6 +706,10 @@ class HomeActivity : android.app.Activity() {
             channelContainer.suppressLayout(false)
             searchContainer.suppressLayout(false)
         }
+        // 贴图下一帧撤掉：真内容已在背后重建好，用户看到的是无缝替换。
+        if (tabOverlay.visibility == View.VISIBLE) {
+            tabOverlay.post { tabOverlay.visibility = View.GONE }
+        }
         // 焦点明确留在导航页签上（哪怕已在页签上）：频道页签首访要拉十几秒，
         // 期间焦点若掉进内容区或丢失，用户按方向键毫无反应，像遥控器失灵。
         if (!moveFocusToContent) {
@@ -702,6 +723,14 @@ class HomeActivity : android.app.Activity() {
 
     private fun selectTabInner(tab: Tab) {
         val changed = activeTab != tab
+        // 纹理缓存：离开旧页签前把它烤成位图（此刻还可见、已布局好）。
+        if (changed) snapshotTab(activeTab)
+        // 有烤好的位图就先贴图：GPU 零重绘，切换瞬间完成；真内容在贴图背后重建。
+        val instant = tabBitmaps.remove(tab)
+        if (instant != null && tab != Tab.SEARCH) {
+            tabOverlay.setImageBitmap(instant)
+            tabOverlay.visibility = View.VISIBLE
+        }
         // 离开旧页签前把它的状态存下来（含筛选条件和卡片），切回时瞬间还原。
         if (changed && activeTab.channel != null && channelItems.isNotEmpty()) {
             tabState[activeTab] = TabSnapshot(
@@ -850,9 +879,10 @@ class HomeActivity : android.app.Activity() {
         heroCard.setOnClickListener { selectHero() }
         heroCard.setOnFocusChangeListener { v, has ->
             v.animate().cancel()
-            v.animate().scaleX(if (has) 1.03f else 1f).scaleY(if (has) 1.03f else 1f)
-                .setDuration(150).start()
-            // 不抬 elevation：这台 GPU 重画阴影一帧就是卡顿来源，scale 已足够表达获焦。
+            // 获焦反馈 = 描边（hero_bg 无 state_focus，靠圆点/标题高亮），不做 scale。
+            v.scaleX = 1f
+            v.scaleY = 1f
+            v.elevation = 0f
             if (has) featuredContainer.smoothScrollTo(0, 0)
         }
 
@@ -918,6 +948,7 @@ class HomeActivity : android.app.Activity() {
     private fun applyFeaturedFeed(feed: CatalogPool.FeaturedFeed) {
         featuredFeed = feed
         featuredFetchedAtMs = System.currentTimeMillis()
+        tabBitmaps.remove(Tab.FEATURED)
         val allItems = (feed.hero + feed.hot + feed.movies + feed.series + feed.anime + feed.variety)
             .distinctBy { it.key }
         Shows.keepConsensus(allItems)
@@ -1028,6 +1059,33 @@ class HomeActivity : android.app.Activity() {
             if (activeTab == Tab.FEATURED && feed != null) {
                 renderShelves(feed)
                 linkFeaturedBlocks()
+            }
+        }
+    }
+
+    private fun containerForTab(tab: Tab): View? = when (tab) {
+        Tab.FEATURED -> featuredContainer
+        Tab.SEARCH -> searchContainer
+        else -> channelContainer
+    }
+
+    /** 把页签内容烤成 RGB_565 位图（半内存）。搜索页内容随输入变，不缓存。 */
+    private fun snapshotTab(tab: Tab) {
+        if (tab == Tab.SEARCH) return
+        val container = containerForTab(tab) ?: return
+        if (container.visibility != View.VISIBLE) return
+        if (container.width <= 0 || container.height <= 0) return
+        runCatching {
+            val bmp = android.graphics.Bitmap.createBitmap(
+                container.width, container.height, android.graphics.Bitmap.Config.RGB_565,
+            )
+            val canvas = android.graphics.Canvas(bmp)
+            container.draw(canvas)
+            tabBitmaps[tab] = bmp
+            // 内存紧：最多留 3 张全屏位图（~12MB），多的丢最旧的。
+            if (tabBitmaps.size > 3) {
+                val oldest = tabBitmaps.entries.iterator().next()
+                tabBitmaps.remove(oldest.key)?.recycle()
             }
         }
     }
@@ -1339,13 +1397,10 @@ class HomeActivity : android.app.Activity() {
                     card.setOnFocusChangeListener { v, has ->
                         if (has) scrollIntoHorizontalParent(v)
                         v.animate().cancel()
-                        v.animate()
-                            .scaleX(if (has) 1.06f else 1f)
-                            .scaleY(if (has) 1.06f else 1f)
-                            .setDuration(if (has) 220 else 160)
-                            .setInterpolator(if (has) EASE_OUT else EASE_IN_OUT)
-                            .start()
-                        v.elevation = if (has) v.resources.displayMetrics.density * 16f else 0f
+                        // 获焦 = 描边高亮（card_bg state_focus），不做 scale/elevation。
+                        v.scaleX = 1f
+                        v.scaleY = 1f
+                        v.elevation = 0f
                         titleView.setTextColor(getColor(if (has) R.color.label else R.color.label_dim))
                     }
 
@@ -1865,6 +1920,7 @@ class HomeActivity : android.app.Activity() {
         channelHasMore = feed.hasMore
         lastActiveSites = feed.activeSites
         lastFailedSites = feed.failedSites
+        tabBitmaps.remove(activeTab)
         Shows.keepConsensus(channelItems)
         channelAdapter.submit(channelItems, append = append)
 
