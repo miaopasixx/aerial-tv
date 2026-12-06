@@ -253,11 +253,15 @@ class ImportPanel(
 
     private fun sectionLabel(title: String): TextView = TextView(context).apply {
         text = title
-        setTextColor(context.getColor(R.color.light_label_dim))
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+        setTextColor(context.getColor(R.color.light_label))
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
         setTypeface(typeface, android.graphics.Typeface.BOLD)
         includeFontPadding = false
-        setPadding(0, 0, 0, dp(8))
+        setPadding(dp(16), dp(12), dp(16), dp(12))
+        background = context.getDrawable(R.drawable.field_light_bg)
+        setOnFocusChangeListener { v, has ->
+            (v as TextView).setTextColor(context.getColor(if (has) R.color.light_brand else R.color.light_label))
+        }
     }
 
     private fun switchButton(label: String): TextView = TextView(context).apply {

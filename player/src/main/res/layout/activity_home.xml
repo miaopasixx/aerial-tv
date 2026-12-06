@@ -528,6 +528,7 @@
             android:id="@+id/channelContainer"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:background="@color/surface"
             android:clipChildren="false"
             android:clipToPadding="false"
             android:orientation="vertical"

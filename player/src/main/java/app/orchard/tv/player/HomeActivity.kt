@@ -709,12 +709,12 @@ class HomeActivity : android.app.Activity() {
             channelContainer.suppressLayout(false)
             searchContainer.suppressLayout(false)
         }
-        // 贴图下一帧撤掉：真内容已在背后重建好，用户看到的是无缝替换。
-        if (tabOverlay.visibility == View.VISIBLE) {
+        // 贴图不急着撤：切到没缓存的页签时，旧贴图留住当「新内容加载中」的底，
+        // 新内容 apply 后再撤（否则容器空白 = 切过去黑一下）。
+        if (tabOverlay.visibility == View.VISIBLE && deferredRebuild != null) {
             tabOverlay.post {
                 tabOverlay.visibility = View.GONE
                 tabOverlay.setImageBitmap(null)
-                // 贴图期间没做的重建，现在补上（用户看到的是贴图→无缝换真内容）。
                 val deferred = deferredRebuild
                 deferredRebuild = null
                 if (deferred != null && activeTab == deferred.first) {
@@ -864,6 +864,13 @@ class HomeActivity : android.app.Activity() {
                 } else {
                     // 首次切换也瞬时：loadChannel 是 SWR——磁盘缓存有就瞬间上屏
                     // （旧内容闪现），没有才等网络。不再清屏闪加载态。
+                    // 黑闪防护：新页还没内容时，把刚离开的旧页贴图留住当底，
+                    // loadChannel apply 后再撤（见 applyChannelFeed 的 hideOverlayIfShown）。
+                    val oldSnap = tabBitmaps.remove(activeTab)
+                    if (oldSnap != null && tab != Tab.SEARCH) {
+                        tabOverlay.setImageBitmap(oldSnap)
+                        tabOverlay.visibility = View.VISIBLE
+                    }
                     currentSubGenre = "全部"
                     currentArea = "全部"
                     currentYear = "全部"
@@ -1010,6 +1017,7 @@ class HomeActivity : android.app.Activity() {
         featuredFeed = feed
         featuredFetchedAtMs = System.currentTimeMillis()
         tabBitmaps.remove(Tab.FEATURED)
+        hideOverlayIfShown()
         val allItems = (feed.hero + feed.hot + feed.movies + feed.series + feed.anime + feed.variety)
             .distinctBy { it.key }
         Shows.keepConsensus(allItems)
@@ -1120,6 +1128,13 @@ class HomeActivity : android.app.Activity() {
                 renderShelves(feed)
                 linkFeaturedBlocks()
             }
+        }
+    }
+
+    private fun hideOverlayIfShown() {
+        if (tabOverlay.visibility == View.VISIBLE) {
+            tabOverlay.visibility = View.GONE
+            tabOverlay.setImageBitmap(null)
         }
     }
 
@@ -1992,6 +2007,7 @@ class HomeActivity : android.app.Activity() {
         lastActiveSites = feed.activeSites
         lastFailedSites = feed.failedSites
         tabBitmaps.remove(activeTab)
+        hideOverlayIfShown()
         Shows.keepConsensus(channelItems)
         channelAdapter.submit(channelItems, append = append)
 
