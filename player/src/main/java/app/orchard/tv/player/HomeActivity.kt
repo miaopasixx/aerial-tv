@@ -2932,16 +2932,22 @@ class HomeActivity : android.app.Activity() {
     }
 
     private fun showImport() {
-        val panel = ImportPanel(
-            context = this,
-            onImport = { url -> importConfig(url) },
-            onReposChanged = { message ->
-                refreshAfterSourceChange()
-                NoticePill.show(this, message, 2800L)
-            },
-        )
-        importPanel = panel
-        panel.show()
+        try {
+            val panel = ImportPanel(
+                context = this,
+                onImport = { url -> importConfig(url) },
+                onReposChanged = { message ->
+                    refreshAfterSourceChange()
+                    NoticePill.show(this, message, 2800L)
+                },
+            )
+            importPanel = panel
+            panel.show()
+            android.util.Log.d("HomeActivity", "showImport: panel.show() called")
+        } catch (e: Throwable) {
+            android.util.Log.e("HomeActivity", "showImport failed", e)
+            NoticePill.show(this, "设置页打开失败", 3000L)
+        }
     }
 
     private fun openConsensus(item: CatalogPool.ConsensusItem) {
