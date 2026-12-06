@@ -152,8 +152,10 @@
     <string name="hero_badge_consensus">全网热播 · %1$d 站共识</string>
     <string name="hero_badge_hot">精选推荐</string>
     <string name="hero_play_now">▶ 立即播放</string>
+    <string name="hero_corner">详情 ›</string>
     <string name="hero_continue_ep">▶ 继续第 %1$d 集 · %2$s</string>
     <string name="hero_continue_ep_start">▶ 从第 %1$d 集开头播</string>
+    <string name="hero_continue">继续第 %1$d 集</string>
     <string name="hero_detail_sources">详情与选源</string>
     <string name="hero_prev">‹</string>
     <string name="hero_next">›</string>

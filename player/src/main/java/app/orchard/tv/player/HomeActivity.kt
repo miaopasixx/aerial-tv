@@ -104,10 +104,7 @@ class HomeActivity : android.app.Activity() {
     private lateinit var heroTitle: TextView
     private lateinit var heroMeta: TextView
     private lateinit var heroSynopsis: TextView
-    private lateinit var heroPrev: TextView
-    private lateinit var heroPlayBtn: TextView
-    private lateinit var heroDetailBtn: TextView
-    private lateinit var heroNext: TextView
+    private lateinit var heroCorner: TextView
     private lateinit var firstShelfBox: LinearLayout
     private lateinit var recentBox: View
     private lateinit var recentRow: LinearLayout
@@ -302,7 +299,7 @@ class HomeActivity : android.app.Activity() {
             featuredContainer.post {
                 if (!restoreHomeFocus()) {
                     if (currentFocus == null) {
-                        val target = if (heroCard.visibility == View.VISIBLE) heroPlayBtn else navFeatured
+                        val target = if (heroCard.visibility == View.VISIBLE) heroCard else navFeatured
                         if (!target.requestFocus()) target.requestFocusFromTouch()
                     }
                 }
@@ -336,7 +333,7 @@ class HomeActivity : android.app.Activity() {
         if (key == "hero") {
             if (pendingScrollY >= 0) featuredContainer.scrollTo(0, pendingScrollY)
             pendingFocusKey = null
-            return heroPlayBtn.requestFocus()
+            return heroCard.requestFocus()
         }
 
         val target = findByCardKey(featuredBody, key) ?: return false
@@ -475,10 +472,7 @@ class HomeActivity : android.app.Activity() {
         heroTitle = findViewById(R.id.heroTitle)
         heroMeta = findViewById(R.id.heroMeta)
         heroSynopsis = findViewById(R.id.heroSynopsis)
-        heroPrev = findViewById(R.id.heroPrev)
-        heroPlayBtn = findViewById(R.id.heroPlayBtn)
-        heroDetailBtn = findViewById(R.id.heroDetailBtn)
-        heroNext = findViewById(R.id.heroNext)
+        heroCorner = findViewById(R.id.heroCorner)
         heroCard.setTag(R.id.tag_card_key, "hero")
         firstShelfBox = findViewById(R.id.firstShelfBox)
         recentBox = findViewById(R.id.recentBox)
@@ -754,7 +748,7 @@ class HomeActivity : android.app.Activity() {
 
     private fun findContentEntryForTab(tab: Tab): View? = when (tab) {
         Tab.FEATURED -> when {
-            heroCard.visibility == View.VISIBLE -> heroPlayBtn
+            heroCard.visibility == View.VISIBLE -> heroCard
             firstShelfCards.isNotEmpty() -> firstShelfCards.first()
             recentBox.visibility == View.VISIBLE -> recentCards.firstOrNull()
             favBox.visibility == View.VISIBLE -> favCards.firstOrNull()
@@ -785,31 +779,33 @@ class HomeActivity : android.app.Activity() {
         }
         heroCard.clipToOutline = true
 
-        heroPrev.setOnClickListener {
-            if (heroSlides.size > 1) {
-                heroIndex = (heroIndex - 1 + heroSlides.size) % heroSlides.size
-                bindCurrentHero()
+        // 整卡轮播：卡片自己收方向键（左=上一张、右=下一张、OK=选中）
+        heroCard.isFocusable = true
+        heroCard.setOnKeyListener { _, code, event ->
+            if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
+            when (code) {
+                KeyEvent.KEYCODE_DPAD_LEFT -> {
+                    if (heroSlides.size > 1) swipeHero(-1)
+                    true
+                }
+                KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                    if (heroSlides.size > 1) swipeHero(1)
+                    true
+                }
+                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
+                    selectHero()
+                    true
+                }
+                else -> false
             }
         }
-        heroNext.setOnClickListener {
-            if (heroSlides.size > 1) {
-                heroIndex = (heroIndex + 1) % heroSlides.size
-                bindCurrentHero()
-            }
-        }
-        heroPlayBtn.setOnClickListener {
-            when (val slide = heroSlides.getOrNull(heroIndex)) {
-                is HeroSlide.FromResume -> playResume(slide.resume)
-                is HeroSlide.FromConsensus -> playConsensus(slide.item)
-                null -> Unit
-            }
-        }
-        heroDetailBtn.setOnClickListener {
-            when (val slide = heroSlides.getOrNull(heroIndex)) {
-                is HeroSlide.FromResume -> openResumeDetail(slide.resume)
-                is HeroSlide.FromConsensus -> openConsensus(slide.item)
-                null -> Unit
-            }
+        heroCard.setOnClickListener { selectHero() }
+        heroCard.setOnFocusChangeListener { v, has ->
+            v.animate().cancel()
+            v.animate().scaleX(if (has) 1.03f else 1f).scaleY(if (has) 1.03f else 1f)
+                .setDuration(150).start()
+            v.elevation = if (has) v.resources.displayMetrics.density * 8f else 0f
+            if (has) featuredContainer.smoothScrollTo(0, 0)
         }
 
         featuredRetryBtn.setOnClickListener { loadFeatured(forceRefresh = true) }
@@ -818,14 +814,6 @@ class HomeActivity : android.app.Activity() {
             selectTab(Tab.SEARCH, moveFocusToContent = true)
         }
 
-        for (btn in listOf(heroPrev, heroPlayBtn, heroDetailBtn, heroNext)) {
-            btn.setOnFocusChangeListener { v, has ->
-                v.animate().cancel()
-                v.animate().scaleX(if (has) 1.05f else 1f).scaleY(if (has) 1.05f else 1f)
-                    .setDuration(110).start()
-                if (has) featuredContainer.smoothScrollTo(0, 0)
-            }
-        }
     }
 
     private fun loadFeatured(forceRefresh: Boolean) {
@@ -897,7 +885,7 @@ class HomeActivity : android.app.Activity() {
             if (!restoreHomeFocus() && (!heroFocusSeeded || currentFocus == null)) {
                 // 首屏数据到达前焦点默认落在导航栏：那里只显示「选中」不是「焦点」，
                 // 用户按第一个方向键才知道自己在哪。首次上屏时把焦点交给 Hero 主按钮。
-                val target = if (heroCard.visibility == View.VISIBLE) heroPlayBtn else navFeatured
+                val target = if (heroCard.visibility == View.VISIBLE) heroCard else navFeatured
                 if (target.requestFocus()) heroFocusSeeded = true
             }
         }
@@ -965,9 +953,6 @@ class HomeActivity : android.app.Activity() {
 
     private fun bindCurrentHero() {
         val slide = heroSlides.getOrNull(heroIndex) ?: return
-        val multi = heroSlides.size > 1
-        heroPrev.visibility = if (multi) View.VISIBLE else View.GONE
-        heroNext.visibility = if (multi) View.VISIBLE else View.GONE
         renderHeroDots()
 
         when (slide) {
@@ -976,12 +961,15 @@ class HomeActivity : android.app.Activity() {
                 heroBadge.text = getString(R.string.hero_badge_resume)
                 heroTitle.text = r.show
                 val epNum = (r.index + 1).coerceAtLeast(1)
-                heroMeta.text = "${r.site} · ${r.label}" + if (r.positionMs > 0) " · ${clock(r.positionMs)}" else ""
+                // 「能继续看」写在元信息行：按钮取消后，用户不用猜 OK 会做什么。
+                heroMeta.text = "▶ " + getString(R.string.hero_continue, epNum) +
+                    if (r.positionMs > 0) " · ${clock(r.positionMs)}" else "" +
+                    " · ${r.site}"
+                heroCorner.visibility = View.GONE
                 val matched = findConsensusByName(r.show)
                 heroSynopsis.text = matched?.content?.takeIf { it.isNotBlank() }
                     ?: Shows.get(matched?.key ?: "")?.content?.takeIf { it.isNotBlank() }
                     ?: getString(R.string.hero_default_synopsis)
-                heroPlayBtn.text = continueLabel(epNum, r.positionMs)
                 // Hero 的图贴着 heroCard 的边，圆角用卡片那一档，不然角上会多出一圈
                 // 「图自己的 8dp」和「卡片的 12dp」之间的暗缝。
                 Poster.bind(
@@ -1006,14 +994,7 @@ class HomeActivity : android.app.Activity() {
                 ).filter { it.isNotBlank() }.distinct()
                 heroMeta.text = metaParts.joinToString(" · ")
                 heroSynopsis.text = item.content.ifBlank { getString(R.string.hero_default_synopsis) }
-                val saved = Resumes.list(this).firstOrNull {
-                    MacCms.squashName(it.show) == item.key
-                }
-                heroPlayBtn.text = if (saved != null) {
-                    continueLabel(saved.index + 1, saved.positionMs)
-                } else {
-                    getString(R.string.hero_play_now)
-                }
+                heroCorner.visibility = View.VISIBLE
                 Poster.bind(
                     heroPoster, item.pic, dp(460), item.name, wantHeight = dp(204), skeleton = true,
                     alts = item.picAlts, cornerPx = resources.getDimension(R.dimen.r_lg),
@@ -1043,32 +1024,38 @@ class HomeActivity : android.app.Activity() {
 
     private fun linkHeroButtons() {
         val navId = currentNavTabView().id
-        val hasArrows = heroSlides.size > 1
         val downTarget = firstShelfCards.firstOrNull()?.id
             ?: recentCards.firstOrNull { recentBox.visibility == View.VISIBLE }?.id
             ?: favCards.firstOrNull { favBox.visibility == View.VISIBLE }?.id
             ?: shelfRows.firstOrNull()?.firstOrNull()?.id
             ?: View.NO_ID
 
-        heroPrev.nextFocusLeftId = heroPrev.id
-        heroPrev.nextFocusRightId = heroPlayBtn.id
-        heroPrev.nextFocusUpId = navId
-        heroPrev.nextFocusDownId = downTarget
+        // 整卡轮播：heroCard 自己就是焦点块，左右键在它的 setOnKeyListener 里换卡，
+        // 上下键交给系统几何查找（进货架/回导航）。
+        heroCard.nextFocusUpId = navId
+        heroCard.nextFocusDownId = downTarget
+    }
 
-        heroPlayBtn.nextFocusLeftId = if (hasArrows) heroPrev.id else heroPlayBtn.id
-        heroPlayBtn.nextFocusRightId = heroDetailBtn.id
-        heroPlayBtn.nextFocusUpId = navId
-        heroPlayBtn.nextFocusDownId = downTarget
+    /**
+     * 整卡轮播的换卡：内容换好后从滑动方向「滑进来」。
+     * 这台电视 CPU 弱，只做一次 translationX（200ms），不做叠加淡入。
+     */
+    private fun swipeHero(dir: Int) {
+        heroIndex = (heroIndex + dir + heroSlides.size) % heroSlides.size
+        bindCurrentHero()
+        linkHeroButtons()
+        heroCard.animate().cancel()
+        heroCard.translationX = dir * dp(60).toFloat()
+        heroCard.animate().translationX(0f).setDuration(200).start()
+    }
 
-        heroDetailBtn.nextFocusLeftId = heroPlayBtn.id
-        heroDetailBtn.nextFocusRightId = if (hasArrows) heroNext.id else heroDetailBtn.id
-        heroDetailBtn.nextFocusUpId = navId
-        heroDetailBtn.nextFocusDownId = downTarget
-
-        heroNext.nextFocusLeftId = heroDetailBtn.id
-        heroNext.nextFocusRightId = heroNext.id
-        heroNext.nextFocusUpId = navId
-        heroNext.nextFocusDownId = downTarget
+    /** OK 选中：续播卡直接起播（少按一次），其余卡进详情页选集选源。 */
+    private fun selectHero() {
+        when (val slide = heroSlides.getOrNull(heroIndex)) {
+            is HeroSlide.FromResume -> playResume(slide.resume)
+            is HeroSlide.FromConsensus -> openConsensus(slide.item)
+            null -> Unit
+        }
     }
 
     private fun renderShelves(feed: CatalogPool.FeaturedFeed) {
@@ -1275,7 +1262,7 @@ class HomeActivity : android.app.Activity() {
         if (hasHero) linkHeroButtons()
 
         if (hasFirstShelf) {
-            val firstUp = if (hasHero) heroPlayBtn.id else navId
+            val firstUp = if (hasHero) heroCard.id else navId
             val firstDown = when {
                 recentVisible -> recentCards.first().id
                 favVisible -> favCards.first().id
@@ -1290,7 +1277,7 @@ class HomeActivity : android.app.Activity() {
 
         val recentUp = when {
             hasFirstShelf -> firstShelfCards.first().id
-            hasHero -> heroPlayBtn.id
+            hasHero -> heroCard.id
             else -> navId
         }
         val recentDown = when {
@@ -1308,7 +1295,7 @@ class HomeActivity : android.app.Activity() {
         val favUp = when {
             recentVisible -> recentCards.first().id
             hasFirstShelf -> firstShelfCards.first().id
-            hasHero -> heroPlayBtn.id
+            hasHero -> heroCard.id
             else -> navId
         }
         val favDown = firstRestShelf?.id ?: View.NO_ID
@@ -1325,7 +1312,7 @@ class HomeActivity : android.app.Activity() {
                 favVisible -> favCards.first().id
                 recentVisible -> recentCards.first().id
                 hasFirstShelf -> firstShelfCards.first().id
-                hasHero -> heroPlayBtn.id
+                hasHero -> heroCard.id
                 else -> navId
             }
             val downTargetId = shelfRows.getOrNull(rowIndex + 1)?.firstOrNull()?.id ?: View.NO_ID
@@ -1340,7 +1327,7 @@ class HomeActivity : android.app.Activity() {
                 favVisible -> favCards.first().id
                 recentVisible -> recentCards.first().id
                 hasFirstShelf -> firstShelfCards.first().id
-                hasHero -> heroPlayBtn.id
+                hasHero -> heroCard.id
                 else -> navId
             }
             val emptyBtns = listOf(featuredRetryBtn, featuredSettingsBtn, featuredSearchBtn)
@@ -2329,7 +2316,7 @@ class HomeActivity : android.app.Activity() {
         when {
             recentCards.isNotEmpty() -> focusCard(recentCards, at)
             favCards.isNotEmpty() -> focusCard(favCards, 0)
-            heroCard.visibility == View.VISIBLE -> heroPlayBtn.post { heroPlayBtn.requestFocus() }
+            heroCard.visibility == View.VISIBLE -> heroCard.requestFocus()
             else -> navFeatured.post { navFeatured.requestFocus() }
         }
     }
