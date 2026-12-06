@@ -174,6 +174,9 @@ class HomeActivity : android.app.Activity() {
     private val tabState = HashMap<Tab, TabSnapshot>()
     private var channelPreloaded = false
     private var channelPersonalRows: LinearLayout? = null
+    /** 预热结果：切过去直接接上，不重复拉取（重复拉 = 两边抢带宽，白等）。 */
+    private val preloadedFeeds = HashMap<Tab, CatalogPool.ChannelFeed>()
+    private val preloadingTabs = HashSet<Tab>()
     /** 最近一次 loadChannel 的站点统计：快照还原时状态行照实显示，不写死 0。 */
     private var lastActiveSites = 0
     private var lastFailedSites = 0
@@ -734,40 +737,21 @@ class HomeActivity : android.app.Activity() {
                 }
             }
             tab.channel != null -> {
-                if (snap != null && snap.items.isNotEmpty()) {
-                    // 这个页签之前看过：瞬间还原筛选条件和卡片，不清屏、不闪加载态。
-                    // 整块包进一次布局事务：可见性/文本/网格重绑会各自触发 requestLayout，
-                    // 分开就是好几帧卡顿，合成一帧就是顺滑切换。
-                    channelContainer.suppressLayout(true)
-                    currentSubGenre = snap.subGenre
-                    currentArea = snap.area
-                    currentYear = snap.year
-                    currentStatus = snap.status
-                    currentSort = snap.sort
-                    channelFocusAt = snap.focusAt.coerceAtLeast(0)
+                val ready = preloadedFeeds.remove(tab)
+                if (ready != null) {
+                    // 预热已完成：瞬间接上，不重新拉取（重复拉 = 两边抢带宽，白等十几秒）。
+                    currentSubGenre = "全部"
+                    currentArea = "全部"
+                    currentYear = "全部"
+                    currentStatus = "全部"
+                    currentSort = CatalogPool.SortOrder.CONSENSUS
                     renderChannelFilters(tab.channel)
-                    applyChannelFeed(
-                        CatalogPool.ChannelFeed(
-                            channel = tab.channel,
-                            subGenre = snap.subGenre,
-                            area = snap.area,
-                            sort = snap.sort,
-                            page = snap.page,
-                            items = snap.items,
-                            fromCache = true,
-                            activeSites = snap.activeSites,
-                            failedSites = snap.failedSites,
-                            hasMore = snap.hasMore,
-                            updatedAtMs = snap.updatedAtMs,
-                        ),
-                        append = false,
-                    )
-                    channelFocusAt = snap.focusAt.coerceAtLeast(0)
+                    applyChannelFeed(ready, append = false)
+                    channelFocusAt = 0
                     linkChannelControls()
-                    channelContainer.suppressLayout(false)
-                    // SWR：内容瞬间还原后，后台静默刷新——用户看到的永远是「最新」，
-                    // 但不闪加载态（有货就不显示进度条）。
-                            maybeRefreshChannelInBackground(tab.channel, snap.subGenre, snap.area, snap.year, snap.status, snap.sort, snap.updatedAtMs)
+                } else if (preloadingTabs.contains(tab)) {
+                    // 预热还在跑：显示筛选行和加载态，预热完成时自己上屏。
+                    renderChannelFilters(tab.channel)
                 } else if (changed || channelItems.isEmpty()) {
                     currentSubGenre = "全部"
                     currentArea = "全部"
@@ -951,8 +935,9 @@ class HomeActivity : android.app.Activity() {
         channelPreloaded = true
         listOf(Tab.MOVIE, Tab.SERIES, Tab.ANIME, Tab.VARIETY).forEach { tab ->
             val channel = tab.channel ?: return@forEach
+            preloadingTabs += tab
             scope.launch {
-                runCatching {
+                val feed = runCatching {
                     CatalogPool.loadChannel(
                         context = this@HomeActivity,
                         channel = channel,
@@ -961,7 +946,43 @@ class HomeActivity : android.app.Activity() {
                         sort = CatalogPool.SortOrder.CONSENSUS,
                         page = 1,
                         forceRefresh = false,
+                        onCached = { cached ->
+                            // 预热期间用户切过来了：缓存命中就立刻上屏。
+                            runOnUiThread {
+                                if (activeTab == tab) applyChannelFeed(cached, append = false)
+                            }
+                        },
+                        onPartialItems = { items ->
+                            // 流式：预热第一波站点回来就上卡，不等全部 14 站。
+                            runOnUiThread {
+                                if (activeTab == tab && items.isNotEmpty()) {
+                                    applyChannelFeed(
+                                        CatalogPool.ChannelFeed(
+                                            channel = channel,
+                                            subGenre = "全部",
+                                            area = "全部",
+                                            sort = CatalogPool.SortOrder.CONSENSUS,
+                                            page = 1,
+                                            items = items,
+                                            fromCache = false,
+                                            activeSites = 0,
+                                            failedSites = 0,
+                                            hasMore = false,
+                                            updatedAtMs = System.currentTimeMillis(),
+                                        ),
+                                        append = false,
+                                    )
+                                }
+                            }
+                        },
                     )
+                }.getOrNull()
+                preloadingTabs -= tab
+                if (feed != null) {
+                    preloadedFeeds[tab] = feed
+                    runOnUiThread {
+                        if (activeTab == tab) applyChannelFeed(feed, append = false)
+                    }
                 }
             }
         }
@@ -1686,6 +1707,36 @@ class HomeActivity : android.app.Activity() {
                     sort = capturedSort,
                     page = page,
                     forceRefresh = forceRefresh,
+                    onPartialItems = { items ->
+                        // 流式渲染：不等全部站点，第一波回来就上卡（只首次加载 path 用）。
+                        runOnUiThread {
+                            if (activeTab.channel != channel ||
+                                currentSubGenre != capturedSub ||
+                                currentArea != capturedArea ||
+                                currentYear != capturedYear ||
+                                currentStatus != capturedStatus ||
+                                currentSort != capturedSort
+                            ) return@runOnUiThread
+                            if (items.isNotEmpty()) {
+                                applyChannelFeed(
+                                    CatalogPool.ChannelFeed(
+                                        channel = channel,
+                                        subGenre = capturedSub,
+                                        area = capturedArea,
+                                        sort = capturedSort,
+                                        page = 1,
+                                        items = items,
+                                        fromCache = false,
+                                        activeSites = 0,
+                                        failedSites = 0,
+                                        hasMore = false,
+                                        updatedAtMs = System.currentTimeMillis(),
+                                    ),
+                                    append = false,
+                                )
+                            }
+                        }
+                    },
                     onCached = { cached ->
                         if (page == 1) {
                             runOnUiThread {

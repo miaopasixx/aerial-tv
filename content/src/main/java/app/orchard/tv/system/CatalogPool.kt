@@ -647,6 +647,7 @@ object CatalogPool {
         nowMs: Long = System.currentTimeMillis(),
         forceRefresh: Boolean = false,
         onCached: (ChannelFeed) -> Unit = {},
+        onPartialItems: (List<ConsensusItem>) -> Unit = {},
     ): ChannelFeed {
         val cacheKey = if (page == 1) channelCacheName(channel, subGenre, area, sort) else null
         val cached = if (cacheKey != null) readChannelCache(cacheRoot, cacheKey) else null
@@ -674,6 +675,23 @@ object CatalogPool {
             minHealthySites = minHealthySites,
             timeoutMs = timeoutMs,
             nowMs = nowMs,
+            onPartial = { partialHits, partialCats ->
+                // 流式：第一波站点（约 6 站，1~3s）回来就先合并渲染，不等全部 14 站。
+                val merged = mergeConsensus(
+                    hits = partialHits,
+                    channelHint = channel,
+                    sort = sort,
+                    nowMs = nowMs,
+                    siteCategories = partialCats,
+                )
+                onPartialItems(merged.filter { item ->
+                    matchesChannel(item, channel) &&
+                        matchesSubGenre(item, subGenre) &&
+                        matchesArea(item, area) &&
+                        matchesYear(item, year) &&
+                        matchesStatus(item, status)
+                })
+            },
         )
 
         if (batch.hits.isEmpty() && cached != null && cached.items.isNotEmpty()) {
@@ -735,6 +753,7 @@ object CatalogPool {
         minHealthySites: Int,
         timeoutMs: Long,
         nowMs: Long,
+        onPartial: ((List<MacCms.Hit>, Map<String, SiteCategories>) -> Unit)? = null,
     ): PoolBatch {
         val tried = HashSet<String>()
         val hits = Collections.synchronizedList(ArrayList<MacCms.Hit>())
@@ -821,6 +840,10 @@ object CatalogPool {
                         SiteHealthStore.recordProbe(context, site.key, ok = true, ttfbMs = lastElapsed, nowMs = nowMs)
                         if (collected.isNotEmpty()) {
                             hits.addAll(collected)
+                            // 每站一回来就流一次（不等整波）：首站 1~2s 就上卡。
+                            onPartial?.let { cb ->
+                                cb(synchronized(hits) { hits.toList() }, cats.toMap())
+                            }
                         }
                     }
                 }.awaitAll()
