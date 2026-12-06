@@ -197,6 +197,9 @@ class HomeActivity : android.app.Activity() {
     private var currentSubGenre: String = "全部"
     private var currentArea: String = "全部"
     private var currentSort: CatalogPool.SortOrder = CatalogPool.SortOrder.CONSENSUS
+    /** 上一次为哪个频道建过筛选 chip：同频道切回来时不重建（重建十几个 TextView
+     *  + 布局 pass 是切换卡顿的主要来源之一）。 */
+    private var lastFiltersChannel: CatalogPool.Channel? = null
     private var currentPage: Int = 1
     private var channelHasMore: Boolean = false
     private var channelLoadingMore: Boolean = false
@@ -695,6 +698,9 @@ class HomeActivity : android.app.Activity() {
             tab.channel != null -> {
                 if (snap != null && snap.items.isNotEmpty()) {
                     // 这个页签之前看过：瞬间还原筛选条件和卡片，不清屏、不闪加载态。
+                    // 整块包进一次布局事务：可见性/文本/网格重绑会各自触发 requestLayout，
+                    // 分开就是好几帧卡顿，合成一帧就是顺滑切换。
+                    channelContainer.suppressLayout(true)
                     currentSubGenre = snap.subGenre
                     currentArea = snap.area
                     currentSort = snap.sort
@@ -718,6 +724,7 @@ class HomeActivity : android.app.Activity() {
                     )
                     channelFocusAt = snap.focusAt.coerceAtLeast(0)
                     linkChannelControls()
+                    channelContainer.suppressLayout(false)
                 } else if (changed || channelItems.isEmpty()) {
                     currentSubGenre = "全部"
                     currentArea = "全部"
@@ -1436,6 +1443,20 @@ class HomeActivity : android.app.Activity() {
     }
 
     private fun renderChannelFilters(channel: CatalogPool.Channel) {
+        // 同频道的 chip 还在就直接复用：重建十几个 TextView + 背景 drawable 是
+        // 切换卡顿的主要来源。选中态和文案在这里同步，不重建视图。
+        if (lastFiltersChannel == channel && genreChips.isNotEmpty()) {
+            updateSelectedChip(genreChips, currentSubGenre)
+            updateSelectedChip(areaChips, currentArea)
+            sortChip.isSelected = currentSort == CatalogPool.SortOrder.LATEST
+            sortChip.text = getString(
+                if (currentSort == CatalogPool.SortOrder.LATEST) R.string.sort_latest
+                else R.string.sort_consensus
+            )
+            linkChannelControls()
+            return
+        }
+        lastFiltersChannel = channel
         genreRow.removeAllViews()
         genreChips.clear()
         for (genre in CatalogPool.subGenresFor(channel)) {
