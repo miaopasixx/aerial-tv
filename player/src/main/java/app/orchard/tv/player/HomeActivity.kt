@@ -877,6 +877,7 @@ class HomeActivity : android.app.Activity() {
                 heroMeta.text = "${r.site} · ${r.label}" + if (r.positionMs > 0) " · ${clock(r.positionMs)}" else ""
                 val matched = findConsensusByName(r.show)
                 heroSynopsis.text = matched?.content?.takeIf { it.isNotBlank() }
+                    ?: Shows.get(matched?.key ?: "")?.content?.takeIf { it.isNotBlank() }
                     ?: getString(R.string.hero_default_synopsis)
                 heroPlayBtn.text = continueLabel(epNum, r.positionMs)
                 // Hero 的图贴着 heroCard 的边，圆角用卡片那一档，不然角上会多出一圈

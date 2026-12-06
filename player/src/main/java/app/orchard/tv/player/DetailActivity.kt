@@ -360,8 +360,15 @@ class DetailActivity : Activity() {
 
     private fun bindSource(card: View, hit: MacCms.Hit) {
         card.findViewById<TextView>(R.id.site).text = hit.site
+        // 卡片代表的是站点。parseEpisodes 只取一个播放组（有的组只有 1 集），
+        // 直接显示会让每张卡都写「1 集」而页头写「69 集」，用户以为这站只有一集。
+        // 站点真实集数以 show.maxEpisodes 为准，取两者较大者。
+        val epsShown = maxOf(
+            Episodes.tidyEpisodes(hit.episodes).size,
+            show?.maxEpisodes ?: 1,
+        )
         card.findViewById<TextView>(R.id.meta).text =
-            getString(R.string.row_meta, Episodes.tidyEpisodes(hit.episodes).size)
+            getString(R.string.row_meta, epsShown)
 
         val active = hit.key == source?.key
         val locked = hit.site == lockedSite
