@@ -818,9 +818,6 @@ class HomeActivity : android.app.Activity() {
                         linkChannelControls()
                         ensureChannelPersonalRows()
                     }
-                } else if (preloadingTabs.contains(tab)) {
-                    // 预热还在跑：显示筛选行和加载态，预热完成时自己上屏。
-                    renderChannelFilters(tab.channel)
                 } else if (snap != null && snap.items.isNotEmpty()) {
                     // 这个页签之前看过：瞬间还原筛选条件和卡片，不重新拉取。
                     currentSubGenre = snap.subGenre
@@ -864,19 +861,18 @@ class HomeActivity : android.app.Activity() {
                         linkChannelControls()
                         ensureChannelPersonalRows()
                     }
-                } else if (changed || channelItems.isEmpty()) {
+                } else {
+                    // 首次切换也瞬时：loadChannel 是 SWR——磁盘缓存有就瞬间上屏
+                    // （旧内容闪现），没有才等网络。不再清屏闪加载态。
                     currentSubGenre = "全部"
                     currentArea = "全部"
+                    currentYear = "全部"
+                    currentStatus = "全部"
                     currentSort = CatalogPool.SortOrder.CONSENSUS
                     renderChannelFilters(tab.channel)
-                    // 切到另一个频道时先把上一页的卡片和「共 N 部」清掉。
-                    // 新页要拉十几秒，旧卡片就这么挂着，看着像页签没生效。
-                    if (changed) clearChannelGridForSwitch()
                     loadChannel(tab.channel, page = 1, forceRefresh = false)
-                } else {
-                    linkChannelControls()
+                    ensureChannelPersonalRows()
                 }
-                if (deferredRebuild?.first != tab) ensureChannelPersonalRows()
             }
             tab == Tab.SEARCH -> {
                 syncSearchEmptyBlocks()
