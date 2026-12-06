@@ -335,6 +335,11 @@
     <string name="speedtest_unconfirmed">没能和电脑确认观看记录（电脑端助手没响应），下面是上一次测的数据。</string>
     <string name="speedtest_searching">正在各源里找《%1$s》…</string>
     <string name="speedtest_probing_count">正在测速 %1$d/%2$d</string>
+    <string name="speedtest_verifying">正在验前 %1$d 个源会不会卡…（最多两分钟）</string>
+    <string name="speedtest_verifying_count">第 %2$d/%3$d 个：%1$s</string>
+    <string name="speedtest_grade_green">不会卡</string>
+    <string name="speedtest_grade_amber">没余量</string>
+    <string name="speedtest_grade_red">会卡</string>
     <string name="speedtest_nothing_known">先在 TVBox 里打开或播放一个片子，再来测它的源。</string>
     <string name="speedtest_episode_count">%1$d 集</string>
     <string name="speedtest_episode_short">只有 %1$d/%2$d 集</string>

@@ -100,10 +100,26 @@ object TvBoxTitle {
         return TITLE_IDS.any { v.endsWith(it) }
     }
 
+    /** 播放页/详情页上到处是「Mbps」「1080P」「42:31」这类字样，不能当片名。 */
+    private val JUNK = Regex("(?i)(mbps|kbps|fps|bps|℃|hdmi|^[0-9:./\\ -]+$)")
+
+    fun isJunk(text: String): Boolean {
+        val t = text.trim()
+        if (t.length !in 2..40) return true
+        if (JUNK.containsMatchIn(t)) return true
+        if (t.contains(" • ") || t.contains("｜")) return true
+        if (t in NOISE) return true
+        return false
+    }
+
     /** 精确命中：直接落盘，不再用启发式。 */
     fun rememberExact(context: Context, title: String, where: String) {
         val name = title.trim()
         if (name.length !in 1..60) return
+        if (isJunk(name)) {
+            Log.i(TAG, "ignored junk title: $name ($where)")
+            return
+        }
         runCatching {
             file(context).writeText(
                 listOf(System.currentTimeMillis().toString(), name, where).joinToString(System.lineSeparator())

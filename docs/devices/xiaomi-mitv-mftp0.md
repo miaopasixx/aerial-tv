@@ -165,6 +165,11 @@ adb shell input keyevent KEYCODE_POWER   # 唤醒
 ## 其他
 
 - ADB 调试打开路径：设置 → 关于 → **产品型号** 连续按确认键进入开发者模式，然后 设置 → **账号与安全** → **ADB 调试**。
+- 桌面上的「广告 / 扫码」全屏页是系统屏保，`am start` 前先 `input keyevent 4` + `input keyevent 3` 退掉，否则截到的是广告而不是自家界面。
+- 遥控器确认键对应 `KEYCODE_DPAD_CENTER`（`input keyevent 23`）。`KEYCODE_ENTER`（66）在这台上点不动按钮——点了只有按键音，界面无反应，容易误判成「点击失效」。
+- 视频播放期间 `screencap` 抓到纯黑帧，**不是播放失败**：`SurfaceView` 层被 HWC 直通显示器（`dumpsys SurfaceFlinger` 里 `Compostion Type : Device`），而 `screencap` 读的是 GPU 的 Client Target，那里没有视频。改用 `PlayerView` 的 `app:surface_type="texture_view"` 后合成类型变 `Client`，截图能拿到真实画面（2026-12-05 实测：30 秒零丢帧，进程 CPU 25%）。代价是视频多一次 GPU 纹理上传，不支持 HDR／DRM secure surface。
+- 2026-12-05 实测被这条宽带掐掉的域名（`SSL/TLS` 握手即 RST，DNS 正常解析到 Cloudflare）：`image.jinyingimage.com`、`pic.youkupic.com`。前者应用里已有别名镜像，后者暂只能退到占位图。
+- 同一时段多条片源接口超时（`subocaiji.com`、`cj.lziapi.com`、`bfzyapi.com`、`ffzyapi.com`、`xinlangapi.com`、`caiji.dyttzyapi.com`），此时频道页只显示 5 个在线站，属网络侧限制，不是应用缺陷。
 - 网络 ADB 在待机时会断（`Connection refused`），唤醒后能重连。`ping` 一直是通的，所以 `ping` 通但 5555 拒绝 = ADB 被关，不是电视掉线。
 - 唤醒后 `global adb_enabled` 会被系统改成 0，`KEEP_ADB=1` 由守护服务写回 1（同 MFTR0）。
 

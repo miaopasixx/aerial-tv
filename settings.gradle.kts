@@ -15,3 +15,5 @@ dependencyResolutionManagement {
 rootProject.name = "Aerial"
 include(":app")
 include(":lite")
+include(":content")
+include(":player")

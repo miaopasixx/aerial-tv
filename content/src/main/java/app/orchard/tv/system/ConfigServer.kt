@@ -28,6 +28,12 @@ import java.net.URLDecoder
 object ConfigServer {
     private const val TAG = "ConfigServer"
     private const val PORT = 9998
+    /**
+     * 实际监听的端口。Aerial 自己用 9998；独立的播放器（app.orchard.tv.player）装在同一台电视上时
+     * 会换一个端口，免得两个进程抢同一个 Socket。
+     */
+    @Volatile private var port = PORT
+    private fun self() = "http://127.0.0.1:" + port
     private const val FILE = "tvbox-merged.json"
     private const val PLAYING = "tvbox_playing.txt"
     private const val SEP = "\n"
@@ -40,20 +46,25 @@ object ConfigServer {
     @Volatile private var started = false
     @Volatile private var app: Context? = null
 
-    fun start(context: Context) {
+    fun start(context: Context, listenPort: Int = PORT) {
         if (started) return
         started = true
+        port = listenPort
+        HlsArbiter.host = self()
+        // 先拿上下文再交给仲裁器：预取和落盘都要用 cacheDir，
+        // 写反了就是 `app == null`，一集播完一片也存不下来。
         app = context.applicationContext
+        HlsArbiter.app = app
         val app = context.applicationContext
         Thread({
             runCatching {
                 ServerSocket().apply {
                     reuseAddress = true
-                    bind(InetSocketAddress(InetAddress.getByName("127.0.0.1"), PORT))
+                    bind(InetSocketAddress(InetAddress.getByName("127.0.0.1"), listenPort))
                 }
-            }.onFailure { Log.w(TAG, "cannot listen on $PORT", it) }
+            }.onFailure { Log.w(TAG, "cannot listen on $listenPort", it) }
                 .getOrNull()?.use { server ->
-                    Log.i(TAG, "serving http://127.0.0.1:$PORT/tvbox.json")
+                    Log.i(TAG, "serving http://127.0.0.1:$listenPort/tvbox.json")
                     while (true) {
                         val socket = runCatching { server.accept() }.getOrNull() ?: break
                         Thread({ serve(app, socket) }, "config-serve").start()
@@ -107,16 +118,36 @@ object ConfigServer {
         }
     }.onFailure { Log.w(TAG, "proxy failed: ${it.javaClass.simpleName}") }.getOrNull()
 
-    private fun decode(arg: String): String? = runCatching {
-        String(android.util.Base64.decode(arg, android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING), Charsets.UTF_8)
-    }.getOrNull()
+    /**
+     * 播放器要的那个地址：这一集交给本地仲裁器，多上游、按时间轴换算、换线都在这条路径上。
+     * 参数与 [rewritePlayUrls] 生成的完全一致，只是不需要先经过 TVBox 的详情接口。
+     */
+    fun streamUrl(show: String, index: Int, upstream: String): String =
+        self() + "/hls/index.m3u8?u=" + encode(upstream) + "&n=" + encode(show) + "&i=" + index
 
-    private fun encode(value: String): String =
-        // NO_WRAP 必须有：默认每 76 字符插一个换行，长地址会被截断
-        android.util.Base64.encodeToString(
-            value.toByteArray(),
-            android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP
-        )
+    fun sessionId(upstream: String, index: Int): String =
+        Integer.toHexString((upstream + "#" + index).hashCode())
+
+    /** 把已知同集多源直接喂给 [HlsArbiter]，避免开播时再去全网重搜。 */
+    fun seedEpisodeSources(
+        upstream: String,
+        index: Int,
+        primarySiteKey: String,
+        primarySiteName: String,
+        candidates: List<HlsArbiter.Candidate>,
+        locked: Boolean = false,
+    ): String {
+        val id = sessionId(upstream, index)
+        HlsArbiter.seed(id, primarySiteKey, primarySiteName, candidates, locked)
+        return id
+    }
+
+    private fun decode(arg: String): String? = Args.decode(arg)
+
+    private fun encode(value: String): String = Args.encode(value)
+
+    /** 加密流的密钥也走本地代理，否则播放器拿到的 URI 相对路径会指向 127.0.0.1 而 404。 */
+    private fun toKey(absolute: String): String = "/hls/key?u=" + encode(absolute)
 
     /** 把绝对/相对 URI 都改成走本地代理，播放器只认识 127.0.0.1。 */
     private fun toSegment(absolute: String): String = "/hls/seg?u=" + encode(absolute)
@@ -144,8 +175,8 @@ object ConfigServer {
                             "URI=\"" + toSegment(resolve(base, m.groupValues[1])) + "\""
                         }
                     t.startsWith("#") -> line
-                    master || t.substringBefore('?').endsWith(".m3u8") -> "http://127.0.0.1:9998" + toPlaylist(resolve(base, t))
-                    else -> "http://127.0.0.1:9998" + toSegment(resolve(base, t))
+                    master || t.substringBefore('?').endsWith(".m3u8") -> self() + toPlaylist(resolve(base, t))
+                    else -> self() + toSegment(resolve(base, t))
                 }
             ).append(LF)
         }
@@ -185,10 +216,10 @@ object ConfigServer {
             val show = decode(arg("n")) ?: ""
             val index = arg("i").toIntOrNull() ?: 0
             if (show.isBlank()) return false
-            val id = Integer.toHexString((upstream + "#" + index).hashCode())
+            val id = sessionId(upstream, index)
             val session = HlsArbiter.open(id, show, index, upstream)
             if (session.base.isEmpty()) return false
-            app?.let { ctx -> if (session.tracks.size == 1) HlsArbiter.discover(ctx, session) { } }
+            app?.let { ctx -> if (!session.seeded && session.tracks.size == 1) HlsArbiter.discover(ctx, session) { } }
             val body = HlsArbiter.playlist(session).toByteArray()
             write(sock, "HTTP/1.1 200 OK" + CRLF + "Content-Type: " + M3U8 + CRLF +
                 "Content-Length: " + body.size + CRLF + "Connection: close" + CRLF + CRLF, body)
@@ -201,6 +232,7 @@ object ConfigServer {
             if (id.isBlank() || k < 0) return false
             val session = HlsArbiter.get(id) ?: return false
             val bytes = HlsArbiter.segment(session, k)
+            if (bytes != null) HlsArbiter.prefetch(session, k + 1)
             if (bytes == null) {
                 write(sock, "HTTP/1.1 502 Bad Gateway" + CRLF + "Content-Length: 0" + CRLF +
                     "Connection: close" + CRLF + CRLF, ByteArray(0))
@@ -256,7 +288,7 @@ object ConfigServer {
                         val name = item.substring(0, at)
                         val url = item.substring(at + 1)
                         name + "$" + if (url.contains(".m3u8")) {
-                            "http://127.0.0.1:9998" + toPlaylist(url) +
+                            self() + toPlaylist(url) +
                                 "&n=" + encode(showName) + "&i=" + idx
                         } else url
                     }
@@ -297,6 +329,36 @@ object ConfigServer {
                     val sid = path.substringAfter("s=", "")
                     val done = HlsArbiter.get(sid)?.let { HlsArbiter.poison(it) } ?: false
                     val body = org.json.JSONObject().put("switched", done).toString().toByteArray()
+                    write(sock, "HTTP/1.1 200 OK" + CRLF + "Content-Type: application/json" + CRLF +
+                        "Content-Length: " + body.size + CRLF + "Connection: close" + CRLF + CRLF, body)
+                    return
+                }
+
+                if (path.startsWith("/hls/degrade")) {
+                    val sid = path.substringAfter("s=", "").substringBefore('&')
+                    val session = HlsArbiter.get(sid)
+                    var switched = false
+                    var ratio = 0.0
+                    if (session != null) {
+                        val active = session.tracks.getOrNull(session.active)
+                        if (active != null) {
+                            HlsArbiter.recordWindowSample(active, 4.0, 4200L, 120 * 1024)
+                            val bad = HlsArbiter.recordWindowSample(active, 4.0, 4500L, 110 * 1024)
+                            ratio = active.windowRatio
+                            if (bad) {
+                                switched = HlsArbiter.switchTo(
+                                    session,
+                                    0.0,
+                                    "滑窗供需比恶化 (${"%.2f".format(ratio)})",
+                                    preemptive = true,
+                                )
+                            }
+                        }
+                    }
+                    val body = org.json.JSONObject()
+                        .put("switched", switched)
+                        .put("ratio", ratio)
+                        .toString().toByteArray()
                     write(sock, "HTTP/1.1 200 OK" + CRLF + "Content-Type: application/json" + CRLF +
                         "Content-Length: " + body.size + CRLF + "Connection: close" + CRLF + CRLF, body)
                     return

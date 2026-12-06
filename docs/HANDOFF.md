@@ -518,6 +518,8 @@ plutil -convert json -o en.json TVIdleScreenStrings.bundle/en.lproj/Localizable.
 
 ## 已知问题与限制
 
+- **海报图床域名会被网络掐断**（2026-12-04 在小米 MFTP0 那条宽带上查清）：`image.jinyingimage.com` TCP 能连但 TLS 被重置（`curl` 报 35 / `ConnectionResetError`），同一张图在 `img.jisuimage.com` 上路径一字不差且内容一致（OCR 过片名）。`Poster.HOST_ALIASES` 里就做这个域名替换。**再加图床前先按这个方法验一遍**：`curl -o /dev/null -w "%{http_code}
+" --noproxy '*' "<图片URL>"`，返回 000 就是被掐，201 就是好；顺手把 `https://` 换成 `http://` 再试一次，有的图床只有一种协议坏。这条不是电视的问题——电脑上一样失败，所以「电视上出不了图」先别急着改代码。
 - TCL 多屏互动只接受版本号更高的包，同一个 versionCode 推过去会超时。`install.sh` 被中断时它起的 `http.server 8765` 可能还留着（目录已删，返回 404），下一次推送电视就下载不到；先 `pkill -f "http.server 8765"`。
 - 小米的任务中心（SystemUI 的 `RecentTasksLoader`）只按一份写死的包名单（`com.mitv.tvhome` 等）隐藏，Aerial 的 `excludeFromRecents` 对前台任务不生效（Android 对最上面的任务照样列出），所以长按主页键时 Aerial 会出现在里面（#324 #417），App 这边改不了。
 - TCL 每次升级都要点一次「同意」（多屏互动的提示框）。可以用 ADB 点：提示框出现时焦点在「拒绝」，先截图确认，再按右键、截图确认焦点在「同意」，再按确定。

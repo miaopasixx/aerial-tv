@@ -66,7 +66,8 @@ import app.orchard.tv.system.SystemProbe
  */
 /** The TVBox builds on this box; the sheet reads their titles through the guard service. */
 private val TVBOX_PACKAGES = setOf(
-    "com.github.tvbox.osc.tk", "com.tvbox.app.tv", "tv.box.bh",
+    // .tk 是电视上那个改包，com.github.tvbox.osc 是上游原版（模拟器/其他机器上常见）
+    "com.github.tvbox.osc.tk", "com.github.tvbox.osc", "com.tvbox.app.tv", "tv.box.bh",
     "com.google.android.tvv", "com.hisen.android.tw", "com.huawei.himovceie",
 )
 
@@ -1709,9 +1710,8 @@ class HomeGuardService : AccessibilityService() {
         // TCL's voice assistant (com.tcl.walleve) does at boot on TCL 75S365C, and taking it for
         // an app the viewer chose kept the guard from taking over (PR #45).
         // 只在真正的“片子页”上取名字：首页/搜索页上是站点名和按钮，抓了会污染
-        if (pkg in TVBOX_PACKAGES &&
-            (cls.endsWith(".DetailActivity") || cls.endsWith(".PlayActivity"))
-        ) {
+        // 只认详情页：播放页的浮层有「Mbps」「1080P」这类字样，会污染片名
+        if (pkg in TVBOX_PACKAGES && cls.endsWith(".DetailActivity")) {
             // 事件到达时窗口还没铺好子节点，稍等一下再读，读不到再补一次
             handler.postDelayed({ rememberTvBoxTitle(pkg, cls) }, 500)
             handler.postDelayed({ rememberTvBoxTitle(pkg, cls) }, 1600)

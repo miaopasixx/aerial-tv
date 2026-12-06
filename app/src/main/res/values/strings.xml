@@ -336,6 +336,11 @@
     <string name="speedtest_unconfirmed">Could not confirm the watch history — the computer helper did not answer. What you see is the last measurement.</string>
     <string name="speedtest_searching">Searching every source for %1$s…</string>
     <string name="speedtest_probing_count">Measuring %1$d/%2$d</string>
+    <string name="speedtest_verifying">Checking the top %1$d sources for stalls… (this takes up to two minutes)</string>
+    <string name="speedtest_verifying_count">Section %2$d/%3$d: %1$s</string>
+    <string name="speedtest_grade_green">Smooth</string>
+    <string name="speedtest_grade_amber">Risky</string>
+    <string name="speedtest_grade_red">Stalls</string>
     <string name="speedtest_nothing_known">Open or play something in TVBox first, then measure it.</string>
     <string name="speedtest_episode_count">%1$d episodes</string>
     <string name="speedtest_episode_short">%1$d of %2$d episodes</string>

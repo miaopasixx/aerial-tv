@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.orchard.tv.R
 import app.orchard.tv.system.ShowProbe
+import app.orchard.tv.system.StreamVerdict
 import app.orchard.tv.system.TvBoxHistory
 import app.orchard.tv.system.TvBoxPlaying
 import app.orchard.tv.system.TvBoxTitle
@@ -80,9 +81,22 @@ data class SourceRow(
     val key: String = "",
     val vodId: String = "",
     val episodes: Int = 0,
+    /** 三点采样的判定；null 表示还没验（只做过快速初筛）。 */
+    val verdict: String? = null,
+    /** 最紧那一段的供需比（素材秒数 ÷ 下载耗时）。 */
+    val supply: Double? = null,
 ) {
     val mbps: String? get() = kbps?.let { String.format("%.1f", it * 8.0 / 1024.0) }
     val latency: String? get() = ttfbMs?.let { "$it ms" }
+
+    /** 绿/黄/红；没验过就按速度粗判，别让面板出现空白。 */
+    val grade: StreamVerdict.Grade
+        get() = when (verdict) {
+            "GREEN" -> StreamVerdict.Grade.GREEN
+            "AMBER" -> StreamVerdict.Grade.AMBER
+            "RED" -> StreamVerdict.Grade.RED
+            else -> if (kbps != null && kbps >= 60) StreamVerdict.Grade.AMBER else StreamVerdict.Grade.RED
+        }
 }
 
 data class SpeedTest(
@@ -96,6 +110,26 @@ data class SpeedTest(
 
 private fun List<SourceRow>.rerank(): List<SourceRow> =
     mapIndexed { i, r -> r.copy(rank = i + 1) }
+
+/**
+ * 把验过的结论套回行里，并按「能不能不卡」重排。
+ * 未验的行排在后面但不删——用户可能就想看看还有哪些站有这片。
+ */
+private fun arrange(rows: List<SourceRow>, seen: Map<String, StreamVerdict.Verdict>): List<SourceRow> =
+    rows.map { row ->
+        val v = seen[row.site] ?: return@map row
+        row.copy(
+            verdict = v.grade.name,
+            supply = v.floor,
+            note = v.reason.ifBlank { row.note },
+        )
+    }.sortedWith(
+        compareBy(
+            { if (it.verdict == null) 3 else it.grade.ordinal },
+            { -(it.supply ?: 0.0) },
+            { -(it.kbps ?: 0) },
+        )
+    ).rerank()
 
 /** Reads the last measured list from the app's own files dir; null when there is none yet. */
 private fun readSpeedTest(context: android.content.Context): SpeedTest? = runCatching {
@@ -118,6 +152,8 @@ private fun readSpeedTest(context: android.content.Context): SpeedTest? = runCat
             note = o.optString("note"),
             headroom = if (o.isNull("headroom")) null else o.optDouble("headroom"),
             key = o.optString("key"),
+            verdict = o.optString("verdict").takeIf { it in setOf("GREEN", "AMBER", "RED") },
+            supply = if (o.isNull("supply")) null else o.optDouble("supply"),
             vodId = o.optString("vodId"),
             episodes = o.optInt("episodes"),
         )
@@ -143,6 +179,8 @@ private fun writeSpeedTest(context: android.content.Context, doc: SpeedTest) = r
                 .put("rank", r.rank).put("ttfbMs", r.ttfbMs).put("kbps", r.kbps)
                 .put("url", r.url).put("note", r.note).put("episodes", r.episodes)
                 .put("headroom", r.headroom)
+                .put("verdict", r.verdict ?: JSONObject.NULL)
+                .put("supply", r.supply ?: JSONObject.NULL)
         )
     }
     val show = JSONObject().put("name", doc.show).put("rows", rows)
@@ -190,13 +228,44 @@ fun SpeedTestSheet(
                 progress = done.toFloat() / total
                 stage = context.getString(R.string.speedtest_probing_count, done, total)
             }
-            val ranked = rows.mapIndexed { i, r ->
+            var ranked = rows.mapIndexed { i, r ->
                 SourceRow(
                     site = r.site, rank = i + 1, ttfbMs = r.ttfbMs, kbps = r.kbps, url = r.url,
                     note = r.note, headroom = r.headroom, key = r.key, vodId = r.vodId,
                     episodes = r.episodes,
                 )
             }.rerank()
+
+            /**
+             * 阶段 1：速度只管初筛，能不能看由「供需比」定。
+             *
+             * 按速度从快到慢逐个验，**验到第一个不会卡的就停**——用户只需要一个能看完的链接，
+             * 没必要把剩下十几个全测完。全部验完要二十分钟，这样通常两分钟内就有结果。
+             */
+            val finals = ranked.filter { it.url != null && it.kbps != null }.take(8)
+            if (finals.size > 1) {
+                stage = context.getString(R.string.speedtest_verifying, finals.size)
+                progress = 0f
+                val seen = HashMap<String, StreamVerdict.Verdict>()
+                var green = false
+                for ((idx, row) in finals.withIndex()) {
+                    if (green) break
+                    // 参数顺序跟着字符串的位置参数走：%1$s 站点、%2$d 第几个、%3$d 共几个
+                    stage = context.getString(
+                        R.string.speedtest_verifying_count, row.site, idx + 1, finals.size,
+                    )
+                    val v = StreamVerdict.check(row.url!!)
+                    seen[row.site] = v
+                    if (v.grade == StreamVerdict.Grade.GREEN) green = true
+                    // 每验完一个就刷新面板：不用等全部跑完才看到东西
+                    val sofar = seen
+                    data = (data ?: SpeedTest(show, "", ranked)).let { d ->
+                        d.copy(rows = arrange(ranked, sofar))
+                    }
+                    progress = (idx + 1).toFloat() / finals.size
+                }
+                ranked = arrange(ranked, seen)
+            }
             val doc = SpeedTest(
                 show = show,
                 updated = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date()),
@@ -233,33 +302,39 @@ fun SpeedTestSheet(
     LaunchedEffect(visible) {
         if (!visible) return@LaunchedEffect
         val saved = withContext(Dispatchers.IO) { readSpeedTest(context) }
-        // 没有可靠的片名时，直接去 TVBox 自己的「历史」页读一条（几分钟内不重复打扰）
-        var historyTitle: String? = null
-        val captured0 = withContext(Dispatchers.IO) { TvBoxTitle.read(context) }
-        val playing0 = withContext(Dispatchers.IO) { TvBoxPlaying.read(context) }
-        val stale = listOfNotNull(captured0?.at, playing0?.at).maxOrNull() ?: 0L
-        if (System.currentTimeMillis() - stale > 30 * 60_000L) {
-            val list = withContext(Dispatchers.IO) { TvBoxHistory.cached(context) ?: TvBoxHistory.fetch(context) }
-            historyTitle = list?.firstOrNull()
-        }
-        // 首选：TVBox 播放时自己报上来的片名（弹幕接口带 {name}/{episode}），最准
         val playing = withContext(Dispatchers.IO) { TvBoxPlaying.read(context) }
         val seen = withContext(Dispatchers.IO) { TvBoxTitle.read(context) }
-        if (playing != null && System.currentTimeMillis() - playing.at < 24 * 3600_000L) {
-            val show = playing.name
-            val savedFor = readSpeedTest(context)
-            if (savedFor?.show != show) measure(show)
-            withFrameNanos { }
-            runCatching { first.requestFocus() }
-            return@LaunchedEffect
+        var history = withContext(Dispatchers.IO) { TvBoxHistory.cached(context) }
+        val fresh = System.currentTimeMillis() - 24 * 3600_000L
+
+        fun candidates(list: List<String>?) = list.orEmpty()
+            .filter { it.isNotBlank() && !TvBoxTitle.isJunk(it) }
+
+        // 候选按可信度排：TVBox 播报 → 详情页片名控件 → 历史页 → 上次测过的那部
+        val pool = LinkedHashSet<String>()
+        playing?.takeIf { it.at > fresh }?.let { if (!TvBoxTitle.isJunk(it.name)) pool += it.name }
+        seen?.takeIf { it.at > fresh }?.let {
+            if (!TvBoxTitle.isJunk(it.title)) pool += it.title
+            pool += candidates(it.candidates)
         }
-        // TVBox 屏幕上刚看过的那一部优先；超过一天的就不算了。
-        val freshSeen = seen?.takeIf { System.currentTimeMillis() - it.at < 24 * 3600_000L }
-        val candidates = (listOfNotNull(freshSeen?.title) + (freshSeen?.candidates ?: emptyList()))
-            .filter { it.isNotBlank() }.distinct()
-        val picked = if (candidates.isEmpty()) null else pickCandidate(candidates)
-        val show = historyTitle ?: picked ?: saved?.show
-        if (candidates.isNotEmpty() && show != null && saved?.show != show) { /* 名字变了，重测 */ }
+        history?.let { pool += candidates(it) }
+        saved?.show?.let { if (!TvBoxTitle.isJunk(it)) pool += it }
+
+        // 逐个拿源站验证：能搜到的才算数，全部失败就用第一个（至少给个结果）
+        suspend fun settle(list: List<String>): String? {
+            for (c in list.take(4)) {
+                if (ShowProbe.validate(context, c) >= 1) return c
+            }
+            return list.firstOrNull()
+        }
+        var show = settle(pool.toList())
+        // 一条都验不过：去读一次 TVBox 的历史页（会闪一下），再验一次
+        if ((show == null || ShowProbe.validate(context, show) < 1) && history == null) {
+            history = withContext(Dispatchers.IO) { TvBoxHistory.fetch(context) }
+            pool += candidates(history)
+            show = settle(pool.toList()) ?: show
+        }
+
         data = saved?.takeIf { show == null || it.show == show }
         if (show != null && data == null) measure(show)
         withFrameNanos { }
@@ -485,10 +560,28 @@ private fun SpeedRow(
                 row.site, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = Type.Callout.copy(color = fg), modifier = Modifier.weight(1f),
             )
+            // 验过的源直接标绿/黄/红；没验的只给速度，不假装结论
+            if (row.verdict != null) {
+                Cell(
+                    when (row.grade) {
+                        StreamVerdict.Grade.GREEN -> stringResource(R.string.speedtest_grade_green)
+                        StreamVerdict.Grade.AMBER -> stringResource(R.string.speedtest_grade_amber)
+                        StreamVerdict.Grade.RED -> stringResource(R.string.speedtest_grade_red)
+                    },
+                    when {
+                        state.focused -> Palette.OnFocus
+                        row.grade == StreamVerdict.Grade.GREEN -> Palette.Label
+                        row.grade == StreamVerdict.Grade.RED -> Palette.SecondaryLabel
+                        else -> Palette.SecondaryLabel
+                    },
+                    Modifier.width(64.dp),
+                )
+            }
             Cell(row.latency ?: "—", if (state.focused) Palette.OnFocus else Palette.SecondaryLabel, Modifier.width(82.dp))
             Cell(
                 when {
                     busy -> stringResource(R.string.speedtest_sending)
+                    row.verdict == "RED" && row.supply != null -> row.note
                     row.kbps != null && row.kbps < 60 -> stringResource(R.string.speedtest_too_slow)
                     row.mbps != null && maxEpisodes > 1 && row.episodes < maxEpisodes ->
                         "${
