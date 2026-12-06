@@ -172,6 +172,7 @@ class HomeActivity : android.app.Activity() {
     /** 每个频道页签上次的状态：筛选条件 + 卡片 + 焦点位置。切回时瞬间还原，
      * 不清屏、不闪「正在聚合片库」——那才是「每次切换都重新加载」观感的来源。 */
     private val tabState = HashMap<Tab, TabSnapshot>()
+    private var channelPreloaded = false
     private data class TabSnapshot(
         val subGenre: String,
         val area: String,
@@ -666,7 +667,9 @@ class HomeActivity : android.app.Activity() {
             navVariety.isSelected = tab == Tab.VARIETY
             navSearch.isSelected = tab == Tab.SEARCH
 
-            if (!moveFocusToContent && currentFocus !in navControls) {
+            // 焦点明确留在导航页签上（哪怕已在页签上）：频道页签首访要拉十几秒，
+            // 期间焦点若掉进内容区或丢失，用户按方向键毫无反应，像遥控器失灵。
+            if (!moveFocusToContent) {
                 currentNavTabView().requestFocus()
             }
 
@@ -875,6 +878,9 @@ class HomeActivity : android.app.Activity() {
         rebuildHeroSlides()
         renderShelves(feed)
         linkFeaturedBlocks()
+        // 四个频道页签的首页数据在后台预热：用户切过去时磁盘缓存已热，
+        // 秒级还原（stale-while-revalidate），而不是干等十几秒的「正在聚合片库」。
+        preloadChannelTabs()
         // 货架是重新聚合出来的：上一张卡可能刚到、可能刚换。在这里再试一次，
         // 比在 onResume 里定时重试干净（数据到了才有得还原）。
         featuredContainer.post {
@@ -889,6 +895,31 @@ class HomeActivity : android.app.Activity() {
 
     /** 首屏只在第一次拿到数据时抢一次焦点，之后用户停在哪就不能再动。 */
     private var heroFocusSeeded = false
+
+    /**
+     * 后台预热四个频道页签的首页数据（只写磁盘缓存，不碰 UI）。用户切过去时
+     * loadChannel 读缓存秒级还原；以后每次冷启动只等一次精选页，其余页签都热着。
+     */
+    private fun preloadChannelTabs() {
+        if (channelPreloaded) return
+        channelPreloaded = true
+        listOf(Tab.MOVIE, Tab.SERIES, Tab.ANIME, Tab.VARIETY).forEach { tab ->
+            val channel = tab.channel ?: return@forEach
+            scope.launch {
+                runCatching {
+                    CatalogPool.loadChannel(
+                        context = this@HomeActivity,
+                        channel = channel,
+                        subGenre = "全部",
+                        area = "全部",
+                        sort = CatalogPool.SortOrder.CONSENSUS,
+                        page = 1,
+                        forceRefresh = false,
+                    )
+                }
+            }
+        }
+    }
 
     private fun rebuildHeroSlides() {
         val slides = ArrayList<HeroSlide>()
