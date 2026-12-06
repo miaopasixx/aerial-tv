@@ -171,6 +171,7 @@ class HomeActivity : android.app.Activity() {
      * 不清屏、不闪「正在聚合片库」——那才是「每次切换都重新加载」观感的来源。 */
     private val tabState = HashMap<Tab, TabSnapshot>()
     private var channelPreloaded = false
+    private var channelPersonalRows: LinearLayout? = null
     private data class TabSnapshot(
         val subGenre: String,
         val area: String,
@@ -181,6 +182,7 @@ class HomeActivity : android.app.Activity() {
         val activeSites: Int,
         val failedSites: Int,
         val items: ArrayList<CatalogPool.ConsensusItem>,
+        val updatedAtMs: Long,
     )
     private var featuredFeed: CatalogPool.FeaturedFeed? = null
     private var heroSlides: List<HeroSlide> = emptyList()
@@ -677,6 +679,7 @@ class HomeActivity : android.app.Activity() {
                 activeSites = 0,
                 failedSites = 0,
                 items = ArrayList(channelItems),
+                updatedAtMs = System.currentTimeMillis(),
             )
         }
         val snap = tabState.remove(tab)
@@ -730,13 +733,16 @@ class HomeActivity : android.app.Activity() {
                             activeSites = snap.activeSites,
                             failedSites = snap.failedSites,
                             hasMore = snap.hasMore,
-                            updatedAtMs = System.currentTimeMillis(),
+                            updatedAtMs = snap.updatedAtMs,
                         ),
                         append = false,
                     )
                     channelFocusAt = snap.focusAt.coerceAtLeast(0)
                     linkChannelControls()
                     channelContainer.suppressLayout(false)
+                    // SWR：内容瞬间还原后，后台静默刷新——用户看到的永远是「最新」，
+                    // 但不闪加载态（有货就不显示进度条）。
+                    maybeRefreshChannelInBackground(tab.channel, snap.subGenre, snap.area, snap.sort, snap.updatedAtMs)
                 } else if (changed || channelItems.isEmpty()) {
                     currentSubGenre = "全部"
                     currentArea = "全部"
@@ -749,6 +755,8 @@ class HomeActivity : android.app.Activity() {
                 } else {
                     linkChannelControls()
                 }
+                // 「最近在看 / 我的追剧」行：精选页有、频道页原来没有，补齐信息完整度。
+                ensureChannelPersonalRows()
             }
             tab == Tab.SEARCH -> {
                 syncSearchEmptyBlocks()
@@ -2324,6 +2332,103 @@ class HomeActivity : android.app.Activity() {
     private fun focusCard(cards: List<View>, at: Int) {
         val target = cards.getOrNull(at.coerceIn(0, cards.size - 1)) ?: return
         target.post { if (!target.requestFocus()) target.requestFocusFromTouch() }
+    }
+
+    /**
+     * 频道页签的「最近在看 / 我的追剧」行：精选页有这两架，频道页只有网格，
+     * 显得单薄。数据是全局的（续播/追剧），每次激活频道页签重建一次（就几张迷你卡，
+     * 开销可忽略），点卡直接进对应详情。
+     */
+    private fun ensureChannelPersonalRows() {
+        val gridIndex = channelContainer.indexOfChild(channelGrid)
+        if (gridIndex < 0) return
+        channelPersonalRows?.let {
+            channelContainer.removeView(it)
+            channelPersonalRows = null
+        }
+        val recent = Resumes.list(this)
+        val favs = Favorites.list(this)
+        if (recent.isEmpty() && favs.isEmpty()) return
+
+        val section = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(10) }
+        }
+
+        fun addRow(title: String, items: List<Any>, accent: Boolean, pick: (Any) -> Unit) {
+            if (items.isEmpty()) return
+            section.addView(TextView(this).apply {
+                this.text = title
+                setTextColor(getColor(R.color.label))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                includeFontPadding = false
+                setPadding(0, 0, 0, dp(6))
+            })
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                clipChildren = false
+                clipToPadding = false
+            }
+            for (item in items) {
+                val t: String
+                val m: String
+                val p: String
+                if (item is Resume) {
+                    t = item.show
+                    m = item.label
+                    p = item.pic
+                } else {
+                    val f = item as Favorite
+                    t = f.show
+                    m = f.site
+                    p = f.pic
+                }
+                val card = makeMiniCard(t, m, p, accent)
+                card.setOnClickListener { pick(item) }
+                row.addView(card)
+            }
+            section.addView(row)
+        }
+
+        addRow(getString(R.string.home_recent), recent.take(6) as List<Any>, true) { item ->
+            openResumeDetail(item as Resume)
+        }
+        addRow(getString(R.string.home_favorites), favs as List<Any>, false) { item ->
+            openFavorite(item as Favorite)
+        }
+
+        channelContainer.addView(section, gridIndex)
+        channelPersonalRows = section
+    }
+
+    /** SWR：内容瞬间还原后，后台静默刷新（超过 30s 没更新过才刷），不闪加载态。 */
+    private fun maybeRefreshChannelInBackground(
+        channel: CatalogPool.Channel,
+        subGenre: String,
+        area: String,
+        sort: CatalogPool.SortOrder,
+        fetchedAtMs: Long,
+    ) {
+        if (System.currentTimeMillis() - fetchedAtMs < 30_000L) return
+        scope.launch {
+            runCatching {
+                CatalogPool.loadChannel(
+                    context = this@HomeActivity,
+                    channel = channel,
+                    subGenre = subGenre,
+                    area = area,
+                    sort = sort,
+                    page = 1,
+                    forceRefresh = false,
+                )
+            }
+        }
+        // loadChannel 的返回值在这里没用上：刷新靠 onCached/最终 apply 走 UI 线程。
+        Unit
     }
 
     private fun focusRecentAt(at: Int) {
