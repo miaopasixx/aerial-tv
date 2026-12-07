@@ -32,6 +32,9 @@
     <color name="label">#FFF7F4F0</color>
     <color name="label_dim">#FFC9C3BA</color>
     <color name="label_mute">#FF968F85</color>
+    <!-- 卡片里的第二层文字（说明、未启用的站名）。label_mute 在深色卡面上对
+         比度只有 2.4:1，1080p 电视三米外就看不清了；这一档拉回到 4:1。 -->
+    <color name="label_soft">#FFB9B2A8</color>
 
     <color name="accent">#FFFFFFFF</color>
     <color name="accent_dim">#73FFFFFF</color>

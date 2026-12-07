@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  设置页的卡片底（一块内容 = 一张卡）。
+
+  设置页从「一整屏铺满的行」改成「两列卡片」之后需要的第三层：
+  背景（bg_gradient）→ 卡片（12% 白面 + 1dp 淡描边 + 竖向光泽）→ 行。
+
+  卡片本身不参与焦点，焦点只描行（row_bg），所以这里没有 selector：
+  如果卡片也能亮，遥控器一按就有「两层同时高亮」的错觉。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/surface" />
+            <corners android:radius="@dimen/r_lg" />
+            <stroke android:width="1dp" android:color="@color/outline" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="linear"
+                android:angle="270"
+                android:startColor="@color/glass_top"
+                android:centerColor="@color/glass_mid"
+                android:endColor="@color/glass_bottom"
+                android:centerY="0.25" />
+            <corners android:radius="@dimen/r_lg" />
+        </shape>
+    </item>
+</layer-list>

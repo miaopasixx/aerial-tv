@@ -113,9 +113,13 @@ object ConfigStore {
     fun enabledSiteKeys(context: Context): List<String>? {
         val file = File(dir(context), "enabled-sites.json")
         if (!file.exists()) return null
+        val text = runCatching { file.readText() }.getOrNull() ?: return null
+        // 当前写的是 {"keys":[...]}。早期版本写过裸数组，两种都认——
+        // 不认对象的那一版会让「停用某个站」在下次打开设置页时静默失踪。
         return runCatching {
-            val arr = JSONArray(file.readText())
-            (0 until arr.length()).mapNotNull { arr.getString(it) }
+            val arr = runCatching { JSONObject(text).getJSONArray("keys") }
+                .getOrElse { JSONArray(text) }
+            (0 until arr.length()).mapNotNull { arr.optString(it).ifBlank { null } }
         }.getOrNull()
     }
 
