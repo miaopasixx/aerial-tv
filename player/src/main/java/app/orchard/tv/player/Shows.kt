@@ -144,9 +144,6 @@ object Shows {
         )
     }
 
-    fun keepConsensus(items: List<CatalogPool.ConsensusItem>): List<Show> =
-        items.map { fromConsensus(it) }.also { keep(it) }
-
     /** 把详情页后台新补全的站点并入现有 [Show]，按站名去重并保留原有片源。 */
     fun mergeMore(key: String, extraHits: List<MacCms.Hit>): Show? {
         val existing = byKey[key] ?: return null
@@ -190,8 +187,10 @@ object Shows {
  */
 object Episodes {
     /** 「第20261022期第03期」「彩蛋10」里的数字，取最后一段（有多个数字时以最靠后的为准）。 */
+    private val digits = Regex("[0-9]+")
+
     private fun number(label: String): Int =
-        Regex("[0-9]+").findAll(label).lastOrNull()?.value?.toIntOrNull() ?: Int.MAX_VALUE
+        digits.findAll(label).lastOrNull()?.value?.toIntOrNull() ?: Int.MAX_VALUE
 
     /** 详情页手里的剧集是 [EpisodeSource.Episode]，单独排一遍再交给渲染和播放。 */
     fun tidyEpisodes(episodes: List<EpisodeSource.Episode>): List<EpisodeSource.Episode> {

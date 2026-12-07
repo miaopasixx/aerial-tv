@@ -206,14 +206,6 @@ class HomeActivity : android.app.Activity() {
     /** 精选页上次拉取时间：切回超过 10s 就后台强制拉新（内容要最新）。 */
     private var featuredFetchedAtMs: Long = 0L
 
-    /**
-     * 纹理缓存（切换顺滑的最后一步）：离开页签时把内容烤成 RGB_565 位图，
-     * 切回来先「贴图」——GPU 零重绘，切换变成翻页。贴图下一帧再后台重建真内容。
-     */
-    private val tabBitmaps = LinkedHashMap<Tab, android.graphics.Bitmap>(8, 0.75f)
-    /** 贴图期间推迟的重建（tab, feed）：切换帧零重建，撤贴图后补。 */
-    private var deferredRebuild: Pair<Tab, CatalogPool.ChannelFeed>? = null
-    private lateinit var tabOverlay: ImageView
     private val recentCards = ArrayList<View>()
     private val favCards = ArrayList<View>()
     private val firstShelfCards = ArrayList<View>()
@@ -517,17 +509,6 @@ class HomeActivity : android.app.Activity() {
         heroSynopsis = findViewById(R.id.heroSynopsis)
         heroCorner = findViewById(R.id.heroCorner)
         tabContentRoot = findViewById(R.id.tabContentRoot)
-        // 纹理缓存的贴图层：最后添加 = 画在最上层，切换瞬间盖住整页。
-        tabOverlay = ImageView(this).apply {
-            scaleType = ImageView.ScaleType.FIT_XY
-            visibility = View.GONE
-            isClickable = false
-            isFocusable = false
-        }
-        (tabContentRoot as ViewGroup).addView(
-            tabOverlay,
-            ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
-        )
         heroCard.setTag(R.id.tag_card_key, "hero")
         firstShelfBox = findViewById(R.id.firstShelfBox)
         recentBox = findViewById(R.id.recentBox)
@@ -709,23 +690,6 @@ class HomeActivity : android.app.Activity() {
             channelContainer.suppressLayout(false)
             searchContainer.suppressLayout(false)
         }
-        // 贴图不急着撤：切到没缓存的页签时，旧贴图留住当「新内容加载中」的底，
-        // 新内容 apply 后再撤（否则容器空白 = 切过去黑一下）。
-        if (tabOverlay.visibility == View.VISIBLE && deferredRebuild != null) {
-            tabOverlay.post {
-                tabOverlay.visibility = View.GONE
-                tabOverlay.setImageBitmap(null)
-                val deferred = deferredRebuild
-                deferredRebuild = null
-                if (deferred != null && activeTab == deferred.first) {
-                    renderChannelFilters(deferred.first.channel!!)
-                    applyChannelFeed(deferred.second, append = false)
-                    channelFocusAt = 0
-                    linkChannelControls()
-                    ensureChannelPersonalRows()
-                }
-            }
-        }
         // 焦点明确留在导航页签上（哪怕已在页签上）：频道页签首访要拉十几秒，
         // 期间焦点若掉进内容区或丢失，用户按方向键毫无反应，像遥控器失灵。
         if (!moveFocusToContent) {
@@ -738,16 +702,17 @@ class HomeActivity : android.app.Activity() {
     }
 
     private fun selectTabInner(tab: Tab) {
-        val changed = activeTab != tab
-        // 纹理缓存：离开旧页签前把它烤成位图（此刻还可见、已布局好）。
-        if (changed) snapshotTab(activeTab)
-        // 有烤好的位图就先贴图：GPU 零重绘，切换瞬间完成；真内容在贴图背后重建。
-        val instant = tabBitmaps.remove(tab)
-        val overlayShown = instant != null && tab != Tab.SEARCH
-        if (overlayShown) {
-            tabOverlay.setImageBitmap(instant)
-            tabOverlay.visibility = View.VISIBLE
+        // 切页签的耗时拆分：只有整体超时才打一行日志（谁慢了写谁）。
+        // 页签切换是「遥控器按下 → 画面换掉」的唯一路径，现场卡顿时先看这一行。
+        var markAt = System.nanoTime()
+        val slow = StringBuilder()
+        fun mark(label: String) {
+            val now = System.nanoTime()
+            val ms = (now - markAt) / 1_000_000
+            if (ms >= 8) slow.append(label).append(' ').append(ms).append("ms, ")
+            markAt = now
         }
+        val changed = activeTab != tab
         // 离开旧页签前把它的状态存下来（含筛选条件和卡片），切回时瞬间还原。
         if (changed && activeTab.channel != null && channelItems.isNotEmpty()) {
             tabState[activeTab] = TabSnapshot(
@@ -767,6 +732,7 @@ class HomeActivity : android.app.Activity() {
         }
         val snap = tabState.remove(tab)
         activeTab = tab
+        mark("save state")
 
         suppressTabFocusSwitch = true
         try {
@@ -785,10 +751,12 @@ class HomeActivity : android.app.Activity() {
         }
 
         if (tab != Tab.SEARCH && imeOpen) hideIme()
+        mark("visibility")
 
         when {
             tab == Tab.FEATURED -> {
                 linkFeaturedBlocks()
+                mark("linkFeatured ${tab}")
                 if (featuredFeed == null && featuredJob?.isActive != true) {
                     loadFeatured(forceRefresh = false)
                 } else if (featuredFeed != null &&
@@ -800,48 +768,38 @@ class HomeActivity : android.app.Activity() {
                 }
             }
             tab.channel != null -> {
+                // 切页签只做「换一批卡片」：不烤全屏位图、不在这里合并片源
+                // （这两件事各要 300ms / 1s，是「切一下就卡住一两秒」的全部来源）。
                 val ready = preloadedFeeds.remove(tab)
-                if (ready != null) {
-                    // 预热已完成：瞬间接上，不重新拉取（重复拉 = 两边抢带宽，白等十几秒）。
-                    currentSubGenre = "全部"
-                    currentArea = "全部"
-                    currentYear = "全部"
-                    currentStatus = "全部"
-                    currentSort = CatalogPool.SortOrder.CONSENSUS
-                    if (overlayShown) {
-                        // 贴图那一帧不做任何重建（那是残余卡顿的来源）：真内容等贴图撤下再建。
-                        deferredRebuild = tab to ready
-                    } else {
+                mark("preloaded lookup ${tab}")
+                when {
+                    ready != null -> {
+                        // 预热已完成：瞬间接上，不重新拉取（重复拉 = 两边抢带宽，白等十几秒）。
+                        currentSubGenre = "全部"
+                        currentArea = "全部"
+                        currentYear = "全部"
+                        currentStatus = "全部"
+                        currentSort = CatalogPool.SortOrder.CONSENSUS
                         renderChannelFilters(tab.channel)
+                        mark("filters")
                         applyChannelFeed(ready, append = false)
+                        mark("applyFeed")
                         channelFocusAt = 0
                         linkChannelControls()
+                        mark("linkControls")
                         ensureChannelPersonalRows()
+                        mark("personalRows")
                     }
-                } else if (snap != null && snap.items.isNotEmpty()) {
-                    // 这个页签之前看过：瞬间还原筛选条件和卡片，不重新拉取。
-                    currentSubGenre = snap.subGenre
-                    currentArea = snap.area
-                    currentYear = snap.year
-                    currentStatus = snap.status
-                    currentSort = snap.sort
-                    channelFocusAt = snap.focusAt.coerceAtLeast(0)
-                    if (overlayShown) {
-                        deferredRebuild = tab to CatalogPool.ChannelFeed(
-                            channel = tab.channel!!,
-                            subGenre = snap.subGenre,
-                            area = snap.area,
-                            sort = snap.sort,
-                            page = snap.page,
-                            items = snap.items,
-                            fromCache = true,
-                            activeSites = snap.activeSites,
-                            failedSites = snap.failedSites,
-                            hasMore = snap.hasMore,
-                            updatedAtMs = snap.updatedAtMs,
-                        )
-                    } else {
+                    snap != null && snap.items.isNotEmpty() -> {
+                        // 这个页签之前看过：瞬间还原筛选条件和卡片，不重新拉取。
+                        currentSubGenre = snap.subGenre
+                        currentArea = snap.area
+                        currentYear = snap.year
+                        currentStatus = snap.status
+                        currentSort = snap.sort
+                        channelFocusAt = snap.focusAt.coerceAtLeast(0)
                         renderChannelFilters(tab.channel)
+                        mark("filters")
                         applyChannelFeed(
                             CatalogPool.ChannelFeed(
                                 channel = tab.channel!!,
@@ -858,23 +816,31 @@ class HomeActivity : android.app.Activity() {
                             ),
                             append = false,
                         )
+                        mark("applyFeed")
                         linkChannelControls()
+                        mark("linkControls")
                         ensureChannelPersonalRows()
+                        mark("personalRows")
                     }
-                } else {
-                    // 首次切换也瞬时：loadChannel 是 SWR——磁盘缓存有就瞬间上屏
-                    // （旧内容闪现），没有才等网络。不再清屏闪加载态。
-                    // 不再拿旧页签的截图当「加载中」的底：那是一张鬼影（精选页的海报
-                    // 整页铺过来），看着就是一层雾。内容区是透明的，加载期间透出的
-                    // 是页面自己的渐变，干净；内容流式上屏后自然替换。
-                    currentSubGenre = "全部"
-                    currentArea = "全部"
-                    currentYear = "全部"
-                    currentStatus = "全部"
-                    currentSort = CatalogPool.SortOrder.CONSENSUS
-                    renderChannelFilters(tab.channel)
-                    loadChannel(tab.channel, page = 1, forceRefresh = false)
-                    ensureChannelPersonalRows()
+                    else -> {
+                        // 首次切到这一页：先把网格换成骨架。
+                        // 不清的话，切过去的这一两秒里网格里还是**上一个频道**的卡片
+                        // （适配器里存的就是那批），看着就是「切了又弹回去」。
+                        currentSubGenre = "全部"
+                        currentArea = "全部"
+                        currentYear = "全部"
+                        currentStatus = "全部"
+                        currentSort = CatalogPool.SortOrder.CONSENSUS
+                        channelItems.clear()
+                        channelAdapter.showSkeleton(12)
+                        mark("skeleton")
+                        renderChannelFilters(tab.channel)
+                        mark("filters")
+                        loadChannel(tab.channel, page = 1, forceRefresh = false)
+                        mark("loadChannel")
+                        ensureChannelPersonalRows()
+                        mark("personalRows")
+                    }
                 }
             }
             tab == Tab.SEARCH -> {
@@ -883,6 +849,10 @@ class HomeActivity : android.app.Activity() {
             }
         }
 
+        mark("done")
+        if (slow.isNotEmpty()) {
+            android.util.Log.i("NavPerf", "切页签 $tab 慢: $slow")
+        }
         val navDown = findContentEntryForTab(tab)?.id ?: View.NO_ID
         navControls.forEach { it.nextFocusDownId = navDown }
     }
@@ -1015,11 +985,6 @@ class HomeActivity : android.app.Activity() {
     private fun applyFeaturedFeed(feed: CatalogPool.FeaturedFeed) {
         featuredFeed = feed
         featuredFetchedAtMs = System.currentTimeMillis()
-        tabBitmaps.remove(Tab.FEATURED)
-        hideOverlayIfShown()
-        val allItems = (feed.hero + feed.hot + feed.movies + feed.series + feed.anime + feed.variety)
-            .distinctBy { it.key }
-        Shows.keepConsensus(allItems)
 
         rebuildHeroSlides()
         renderShelves(feed)
@@ -1126,59 +1091,6 @@ class HomeActivity : android.app.Activity() {
             if (activeTab == Tab.FEATURED && feed != null) {
                 renderShelves(feed)
                 linkFeaturedBlocks()
-            }
-        }
-    }
-
-    private fun hideOverlayIfShown() {
-        if (tabOverlay.visibility == View.VISIBLE) {
-            tabOverlay.visibility = View.GONE
-            tabOverlay.setImageBitmap(null)
-        }
-    }
-
-    private fun containerForTab(tab: Tab): View? = when (tab) {
-        Tab.FEATURED -> featuredContainer
-        Tab.SEARCH -> searchContainer
-        else -> channelContainer
-    }
-
-    /** 把页签内容烤成 RGB_565 位图（半内存）。搜索页内容随输入变，不缓存。 */
-    private fun snapshotTab(tab: Tab) {
-        if (tab == Tab.SEARCH) return
-        val container = containerForTab(tab) ?: return
-        if (container.visibility != View.VISIBLE) return
-        if (container.width <= 0 || container.height <= 0) return
-        // 刚切走时布局可能还没跑完（width=0）：不烤图，宁可不贴也不贴黑图。
-        if (container.width < 100 || container.height < 100) return
-        runCatching {
-            val w = container.width
-            val h = container.height
-            val bmp = android.graphics.Bitmap.createBitmap(
-                w, h, android.graphics.Bitmap.Config.RGB_565,
-            )
-            val canvas = android.graphics.Canvas(bmp)
-            // 先补上窗口那层页面渐变：容器自己是透明的，烤图时不画底，
-            // 没被卡片盖住的缝就是纯黑——贴出来就是「整页突然黑一层」。
-            // 渐变要按窗口坐标对位（容器有内边距），否则贴图的亮暗和真页面对不上。
-            val loc = IntArray(2)
-            container.getLocationInWindow(loc)
-            val metrics = resources.displayMetrics
-            runCatching {
-                resources.getDrawable(R.drawable.bg_gradient, theme)?.let { gradient ->
-                    gradient.setBounds(
-                        -loc[0], -loc[1],
-                        metrics.widthPixels - loc[0], metrics.heightPixels - loc[1],
-                    )
-                    gradient.draw(canvas)
-                }
-            }
-            container.draw(canvas)
-            tabBitmaps[tab] = bmp
-            // 内存紧：最多留 3 张全屏位图（~12MB），多的丢最旧的。
-            if (tabBitmaps.size > 3) {
-                val oldest = tabBitmaps.entries.iterator().next()
-                tabBitmaps.remove(oldest.key)?.recycle()
             }
         }
     }
@@ -2092,9 +2004,8 @@ class HomeActivity : android.app.Activity() {
         channelHasMore = feed.hasMore
         lastActiveSites = feed.activeSites
         lastFailedSites = feed.failedSites
-        tabBitmaps.remove(activeTab)
-        hideOverlayIfShown()
-        Shows.keepConsensus(channelItems)
+        // 片源合并（Shows）挪到真正点开某一部片时再做：109 条卡片全量合并要 1s，
+        // 而用户此刻只看海报。见 openConsensus。
         channelAdapter.submit(channelItems, append = append)
 
         channelEmptyProgress.visibility = View.GONE
