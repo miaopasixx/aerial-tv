@@ -25,6 +25,7 @@ class PosterWallAdapter(
 ) : RecyclerView.Adapter<PosterWallAdapter.Holder>() {
 
     private val items = ArrayList<CatalogPool.ConsensusItem>()
+    private var skeletonRows = 0
     private val posterHeightPx = (posterWidthPx * 3) / 2
 
     class Holder(view: View) : RecyclerView.ViewHolder(view) {
@@ -36,6 +37,7 @@ class PosterWallAdapter(
     }
 
     fun submit(list: List<CatalogPool.ConsensusItem>, append: Boolean = false) {
+        skeletonRows = 0
         if (append && list.size >= items.size) {
             val oldCount = items.size
             var samePrefix = true
@@ -58,9 +60,18 @@ class PosterWallAdapter(
 
     fun itemAt(pos: Int): CatalogPool.ConsensusItem? = items.getOrNull(pos)
 
+    /**
+     * 加载占位：骨架行代替「空列表 + 黑底」。遥控器用户看到的是一片黑，
+     * 会以为 App 坏了；灰骨架读得出「正在加载」。真实数据 submit 后自动撤。
+     */
+    fun showSkeleton(rows: Int) {
+        skeletonRows = rows.coerceAtLeast(0)
+        notifyDataSetChanged()
+    }
+
     fun indexOf(key: String): Int = items.indexOfFirst { it.key == key }
 
-    override fun getItemCount(): Int = items.size
+    override fun getItemCount(): Int = items.size + skeletonRows
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val view = LayoutInflater.from(parent.context).inflate(R.layout.row_poster, parent, false)
@@ -76,6 +87,10 @@ class PosterWallAdapter(
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
+        if (position >= items.size) {
+            bindSkeleton(holder)
+            return
+        }
         val item = items[position]
         val ctx = holder.itemView.context
         holder.itemView.tag = item.key
@@ -149,5 +164,27 @@ class PosterWallAdapter(
         if (position >= items.size - 6) {
             onReachEnd()
         }
+    }
+
+    private fun bindSkeleton(holder: Holder) {
+        val ctx = holder.itemView.context
+        holder.itemView.tag = null
+        holder.title.text = ""
+        holder.meta.text = ""
+        holder.badgeSource.text = ""
+        holder.badgeSource.visibility = View.GONE
+        holder.badgeRemark.text = ""
+        holder.badgeRemark.visibility = View.GONE
+        val corner = holder.poster.resources.getDimension(R.dimen.r_card) -
+            holder.poster.resources.displayMetrics.density * 3f
+        Poster.bind(holder.poster, "", posterWidthPx, "", cornerPx = corner, skeleton = true)
+        // 占位行不参与焦点和按键：遥控器一路「下」直接跳过它们。
+        holder.itemView.setOnClickListener(null)
+        holder.itemView.setOnKeyListener(null)
+        holder.itemView.isFocusable = false
+        holder.itemView.setOnFocusChangeListener(null)
+        holder.itemView.scaleX = 1f
+        holder.itemView.scaleY = 1f
+        holder.itemView.elevation = 0f
     }
 }

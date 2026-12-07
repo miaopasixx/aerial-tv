@@ -966,6 +966,9 @@ class HomeActivity : android.app.Activity() {
                 featuredProgress.visibility = View.VISIBLE
                 featuredActionRow.visibility = View.GONE
                 featuredStatusText.text = getString(R.string.pool_status_loading)
+                // 骨架货架：等聚合的那几秒不能是「黑底 + 中间一张卡」，
+                // 灰骨架读得出「正在加载」。feed 到手 renderShelves 会整个换掉。
+                renderSkeletonShelves()
             }
 
             if (!NetCheck.isOnline(this@HomeActivity) && featuredFeed == null) {
@@ -1319,6 +1322,74 @@ class HomeActivity : android.app.Activity() {
         heroCard.animate().cancel()
         heroCard.translationX = dir * dp(60).toFloat()
         heroCard.animate().translationX(0f).setDuration(200).start()
+    }
+
+    /** 精选页加载骨架：两架灰卡，读得出「正在加载」而不是一片黑。 */
+    private fun renderSkeletonShelves() {
+        firstShelfBox.removeAllViews()
+        shelvesBox.removeAllViews()
+        val cardWidthPx = dp(140)
+        val posterHeightPx = (cardWidthPx * 3) / 2
+        val posterCorner = resources.getDimension(R.dimen.r_card) - dp(3)
+        for (shelfIdx in 0..1) {
+            val section = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                clipChildren = false
+                clipToPadding = false
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply { topMargin = if (shelfIdx == 0) dp(4) else dp(12) }
+            }
+            section.addView(TextView(this).apply {
+                text = getString(if (shelfIdx == 0) R.string.shelf_hot else R.string.shelf_movies)
+                setTextColor(getColor(R.color.label))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                includeFontPadding = false
+            })
+            val hScroll = FocusRowScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                clipChildren = false
+                clipToPadding = false
+                setPadding(0, dp(8), 0, dp(8))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply { topMargin = dp(2) }
+            }
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                clipChildren = false
+                clipToPadding = false
+            }
+            for (idx in 0 until 8) {
+                val card = layoutInflater.inflate(R.layout.row_poster, row, false)
+                card.layoutParams = LinearLayout.LayoutParams(cardWidthPx, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    .apply { marginEnd = if (idx == 7) 0 else dp(12) }
+                card.findViewById<android.widget.FrameLayout>(R.id.posterFrame).let { frame ->
+                    frame.layoutParams = frame.layoutParams.apply { height = posterHeightPx }
+                }
+                card.findViewById<TextView>(R.id.posterTitle).visibility = View.GONE
+                card.findViewById<TextView>(R.id.posterMeta).visibility = View.GONE
+                card.findViewById<TextView>(R.id.badgeSource).visibility = View.GONE
+                card.findViewById<TextView>(R.id.badgeRemark).visibility = View.GONE
+                card.findViewById<View>(R.id.posterScrim).visibility = View.GONE
+                Poster.bind(
+                    card.findViewById(R.id.poster),
+                    "",
+                    cardWidthPx,
+                    "",
+                    cornerPx = posterCorner,
+                    skeleton = true,
+                )
+                card.isFocusable = false
+                row.addView(card)
+            }
+            hScroll.addView(row)
+            section.addView(hScroll)
+            if (shelfIdx == 0) firstShelfBox.addView(section) else shelvesBox.addView(section)
+        }
     }
 
     /** OK 选中：续播卡直接起播（少按一次），其余卡进详情页选集选源。 */
@@ -1890,6 +1961,8 @@ class HomeActivity : android.app.Activity() {
                 channelEmpty.text = getString(R.string.pool_status_loading)
                 channelEmptyBox.visibility = View.VISIBLE
                 channelLoadMorePill.visibility = View.GONE
+                // 骨架占位：等网络的这几秒不能是一片黑（遥控器用户会以为坏了）。
+                channelAdapter.showSkeleton(12)
             } else if (page > 1) {
                 channelStatus.text = getString(R.string.channel_loading_more)
                 channelLoadMorePill.text = getString(R.string.channel_loading_page, page)
