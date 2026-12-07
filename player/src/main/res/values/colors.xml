@@ -48,6 +48,10 @@
     <color name="brand_dim">#8CB9A8FF</color>
     <color name="brand_wash">#26B9A8FF</color>
     <color name="poster_fallback">#FF221E1A</color>
+    <!-- 骨架占位：比页面渐变（#1C1714→#0C0A09）亮一档的暖灰 + 明显的对角微光，
+         读得出「正在加载」而不是「黑块」。以前用 poster_fallback（近黑）画骨架，
+         电视上每张占位卡就是一个黑洞。 -->
+    <color name="skeleton_base">#FF312B25</color>
 
     <color name="green">#FF7FD6A5</color>
     <color name="amber">#FFE8B87F</color>

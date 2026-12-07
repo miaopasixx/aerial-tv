@@ -443,10 +443,13 @@ object Poster {
 
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565)
         val canvas = Canvas(bitmap)
-        val base = view.context.getColor(R.color.poster_fallback)
-        canvas.drawColor(base)
         if (skeleton) {
-            val light = Color.argb(26, 255, 255, 255)
+            // 骨架底用 skeleton_base（比页面渐变亮一档的暖灰），微光提到 19%。
+            // 以前用 poster_fallback（近黑 #221E1A）画骨架——电视上每张占位卡就是一个黑洞，
+            // 加载期间整屏读起来是「黑」。
+            val base = view.context.getColor(R.color.skeleton_base)
+            canvas.drawColor(base)
+            val light = Color.argb(48, 255, 255, 255)
             val sheen = Paint().apply {
                 shader = LinearGradient(
                     0f, 0f, w.toFloat(), h.toFloat(),
@@ -459,6 +462,8 @@ object Poster {
             fallbackCache.put(key, bitmap)
             return bitmap
         }
+        val base = view.context.getColor(R.color.poster_fallback)
+        canvas.drawColor(base)
         // 字号曾经是 minOf(w, h) * 0.42f，一个汉字铺满半张海报，图片没到时看起来像坏了。
         // 收到 0.22 倍，靠上的小角标，读得出片名又不喧宾夺主。
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
