@@ -476,6 +476,8 @@ adb -s $XIAOMI_TV:5555 shell "dumpsys package dexopt | grep -A2 'app.orchard.tv\
 ## 调试技巧
 
 - **截图**：`adb shell screencap -p /data/local/tmp/x.png && adb pull ...`（小米用 `/data/local/tmp`，TCL 用 `/sdcard`）。用完要删掉。
+  - **不要用 `adb exec-out screencap -p > x.png`**：MFTP0（Android 9）上导出的文件根本不是合法 PNG（PIL 直接报 `cannot identify image file`），拿它当「整屏纯黑」判读会得出错误结论；以前就因此误判过设置页背景。先确认 `dumpsys power` 是 `mWakefulness=Awake`／`Display Power: state=ON`，熄屏截出来也是全黑。
+  - **校验「背景跟别的页面一致」不要靠眼睛**：把两张截图按同一坐标取色比对。各页面的背景都来自 `PlayTheme` 的 `windowBackground`（`drawable/bg_gradient`），所以纯背景处的像素应当**完全相同**（1920×1080 上左上角 `(39,30,25)`、右下角 `(11,11,11)`、左边缘 `(34,27,23)`）。设置页是 Dialog，它自己的默认深色底会叠在主题之上，只能靠像素差才看得出，肉眼和录像都不好判断。
 - **帧率**：`adb shell dumpsys gfxinfo app.orchard.tv reset`，操作几下，再执行 `... framestats`，看 `SwapBuffers→GpuCompleted` 这一段的耗时。
 - **守护状态**：`dumpsys accessibility | grep -E "label=(Aerial|app.orchard.tv)"`（有输出就是已绑定；小米 ASTP0 上标签显示成类名）；日志 tag 是 `AerialGuard`。
 - **壁纸**：日志 tag 是 `AerialWallpaper`。
