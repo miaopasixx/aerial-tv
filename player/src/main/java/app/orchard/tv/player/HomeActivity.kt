@@ -864,13 +864,9 @@ class HomeActivity : android.app.Activity() {
                 } else {
                     // 首次切换也瞬时：loadChannel 是 SWR——磁盘缓存有就瞬间上屏
                     // （旧内容闪现），没有才等网络。不再清屏闪加载态。
-                    // 黑闪防护：新页还没内容时，把刚离开的旧页贴图留住当底，
-                    // loadChannel apply 后再撤（见 applyChannelFeed 的 hideOverlayIfShown）。
-                    val oldSnap = tabBitmaps.remove(activeTab)
-                    if (oldSnap != null && tab != Tab.SEARCH) {
-                        tabOverlay.setImageBitmap(oldSnap)
-                        tabOverlay.visibility = View.VISIBLE
-                    }
+                    // 不再拿旧页签的截图当「加载中」的底：那是一张鬼影（精选页的海报
+                    // 整页铺过来），看着就是一层雾。内容区是透明的，加载期间透出的
+                    // 是页面自己的渐变，干净；内容流式上屏后自然替换。
                     currentSubGenre = "全部"
                     currentArea = "全部"
                     currentYear = "全部"
