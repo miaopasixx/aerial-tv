@@ -212,10 +212,10 @@ class ImportPanel(
             isFillViewport = true
         }
         scroll.addView(column)
-        // 不设背景：主题窗口背景（PlayTheme 的 bg_gradient）透出来，
-        // 跟首页一致——不叠第二层。
+        // 根容器背景 = 主题渐变（跟首页一致），窗口透明不叠层。
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
+            background = context.getDrawable(R.drawable.bg_gradient)
         }
         root.addView(scroll)
         setContentView(root)
@@ -320,8 +320,8 @@ class ImportPanel(
         )
         window?.setGravity(Gravity.TOP or Gravity.LEFT)
         window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-        // Dialog 窗口默认深色底跟主题不一致——设回主题渐变。
-        window?.setBackgroundDrawableResource(R.drawable.bg_gradient)
+        // 窗口透明：Dialog 默认深色底会「多出来」，关掉它。
+        window?.setBackgroundDrawableResource(android.R.color.transparent)
         refreshDiagnostics()
         backBtn.post { backBtn.requestFocus() }
     }
