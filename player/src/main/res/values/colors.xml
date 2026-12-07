@@ -47,11 +47,13 @@
     <color name="brand_solid">#FF8B6DF6</color>
     <color name="brand_dim">#8CB9A8FF</color>
     <color name="brand_wash">#26B9A8FF</color>
-    <color name="poster_fallback">#FF221E1A</color>
-    <!-- 骨架占位：比页面渐变（#1C1714→#0C0A09）亮一档的暖灰 + 明显的对角微光，
-         读得出「正在加载」而不是「黑块」。以前用 poster_fallback（近黑）画骨架，
-         电视上每张占位卡就是一个黑洞。 -->
-    <color name="skeleton_base">#FF312B25</color>
+    <!-- 还没拿到封面时的卡片底色。以前是 #221E1A（近黑），电视上每张卡都是一个黑洞：
+         切页签、冷启动、海报缓存被系统裁掉时，整页读起来就是「黑」一下再慢慢变好。
+         现在直接对齐「卡片面」的亮度（约 22% 白叠在暖炭上），占位也是「一张卡」，不是洞。 -->
+    <color name="poster_fallback">#FF4A443C</color>
+    <!-- 骨架占位：比 poster_fallback 再亮一档的暖灰 + 对角微光，
+         读得出「正在加载」而不是「黑块」。 -->
+    <color name="skeleton_base">#FF55504A</color>
 
     <color name="green">#FF7FD6A5</color>
     <color name="amber">#FFE8B87F</color>

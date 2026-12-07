@@ -43,8 +43,19 @@ object Poster {
     private const val FAIL_TTL_MS = 8_000L
     private const val HOST_BACKOFF_MS = 15_000L
 
-    /** 按字节算的 LruCache：24 MB 配合 RGB_565 可容纳上百张 2:3 竖版海报。 */
-    private val cache = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
+    /**
+     * 按字节算的 LruCache。
+     *
+     * 一个频道页 25 张 2:3 竖版海报约 8 MB，精选页几排货架约 12 MB——24 MB 只装得下两个页签。
+     * 转到第三个页签时前面的图已被挤掉，回来又是一片「正在加载」的占位图，
+     * 在电视上就是「切一下就黑，等一会儿才好」。现在按进程堆上限的四分之一取
+     * （192 MB 的机器上是 48 MB，装得下四个页签），老机器回落到 24 MB。
+     */
+    private val cacheMaxBytes = (Runtime.getRuntime().maxMemory() / 4)
+        .coerceIn(24L * 1024 * 1024, 64L * 1024 * 1024)
+        .toInt()
+
+    private val cache = object : LruCache<String, Bitmap>(cacheMaxBytes) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
     }
 
@@ -444,12 +455,12 @@ object Poster {
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565)
         val canvas = Canvas(bitmap)
         if (skeleton) {
-            // 骨架底用 skeleton_base（比页面渐变亮一档的暖灰），微光提到 19%。
+            // 骨架底用 skeleton_base（比页面渐变亮三档的暖灰），微光 35%。
             // 以前用 poster_fallback（近黑 #221E1A）画骨架——电视上每张占位卡就是一个黑洞，
-            // 加载期间整屏读起来是「黑」。
+            // 加载期间整屏读起来是「黑」。三米外要看得出「这里有一张卡正在等图」。
             val base = view.context.getColor(R.color.skeleton_base)
             canvas.drawColor(base)
-            val light = Color.argb(48, 255, 255, 255)
+            val light = Color.argb(90, 255, 255, 255)
             val sheen = Paint().apply {
                 shader = LinearGradient(
                     0f, 0f, w.toFloat(), h.toFloat(),

@@ -1152,10 +1152,27 @@ class HomeActivity : android.app.Activity() {
         // 刚切走时布局可能还没跑完（width=0）：不烤图，宁可不贴也不贴黑图。
         if (container.width < 100 || container.height < 100) return
         runCatching {
+            val w = container.width
+            val h = container.height
             val bmp = android.graphics.Bitmap.createBitmap(
-                container.width, container.height, android.graphics.Bitmap.Config.RGB_565,
+                w, h, android.graphics.Bitmap.Config.RGB_565,
             )
             val canvas = android.graphics.Canvas(bmp)
+            // 先补上窗口那层页面渐变：容器自己是透明的，烤图时不画底，
+            // 没被卡片盖住的缝就是纯黑——贴出来就是「整页突然黑一层」。
+            // 渐变要按窗口坐标对位（容器有内边距），否则贴图的亮暗和真页面对不上。
+            val loc = IntArray(2)
+            container.getLocationInWindow(loc)
+            val metrics = resources.displayMetrics
+            runCatching {
+                resources.getDrawable(R.drawable.bg_gradient, theme)?.let { gradient ->
+                    gradient.setBounds(
+                        -loc[0], -loc[1],
+                        metrics.widthPixels - loc[0], metrics.heightPixels - loc[1],
+                    )
+                    gradient.draw(canvas)
+                }
+            }
             container.draw(canvas)
             tabBitmaps[tab] = bmp
             // 内存紧：最多留 3 张全屏位图（~12MB），多的丢最旧的。
