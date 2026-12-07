@@ -320,6 +320,8 @@ class ImportPanel(
         )
         window?.setGravity(Gravity.TOP or Gravity.LEFT)
         window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        // Dialog 窗口默认深色底跟主题不一致——设回主题渐变。
+        window?.setBackgroundDrawableResource(R.drawable.bg_gradient)
         refreshDiagnostics()
         backBtn.post { backBtn.requestFocus() }
     }
