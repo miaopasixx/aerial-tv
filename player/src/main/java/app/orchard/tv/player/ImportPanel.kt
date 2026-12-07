@@ -602,11 +602,12 @@ class ImportPanel(
         siteCountView.text = context.getString(R.string.settings_about_sites, on, total)
     }
 
-    /** 该站实测速度：快 / 中 / 慢（没测过就不标）。 */
+    /** 该站实测速度：快 / 中 / 慢。没测过吞吐的站不标——以前 avgKbps=0 被当成「慢」，
+     * 其实只是「还没播过、探测也没记速度」。 */
     private fun speedLabel(key: String): TextView {
         val summary = runCatching { SiteHealthStore.summary(context, key) }.getOrNull()
         val (text, colorRes) = when {
-            summary == null -> "" to R.color.label_soft
+            summary == null || summary.avgKbps <= 0 -> "" to R.color.label_soft
             summary.avgKbps >= 500 -> context.getString(R.string.site_speed_fast) to R.color.green
             summary.avgKbps >= 100 -> context.getString(R.string.site_speed_mid) to R.color.amber
             else -> context.getString(R.string.site_speed_slow) to R.color.red
@@ -635,11 +636,17 @@ class ImportPanel(
                             setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 9; TV) Aerial/1.95")
                         }
                         conn.inputStream.bufferedReader().use { it.readText() }
-                    }.isSuccess
+                        true
+                    }.getOrDefault(false)
                     val ms = System.currentTimeMillis() - start
                     if (ok) probes += ms
+                    // 探测端点只回几十字节，不记吞吐：记了会把「没播过」的站
+                    // 标成假速度。真正的吞吐只在播片时记（recordSegment）。
                     SiteHealthStore.recordProbe(context, site.key, ok, ttfbMs = ms.toInt())
                 }
+                // 按延迟中位数排名。注意：探测端点（wd=probe）只回几十字节，
+                // 按吞吐排名会偏向「把整个库倒出来」的站，不是「快」。
+                // 真正的吞吐只在播片时记（recordSegment）。
                 val median = probes.sorted()
                 val score = if (median.size >= 2) median[median.size / 2] else -1L
                 results[site.key] = score
